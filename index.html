@@ -61,7 +61,7 @@ input[type=file]{display:none}
 
 /* mapa */
 #map{position:relative;margin:0 auto 24px;border:2px solid var(--edge);border-radius:18px;overflow:hidden;background-color:var(--mapbg);background-image:var(--pat);background-size:var(--patsz);color:var(--mink);transition:background-color .4s;box-shadow:5px 5px 0 var(--sh);touch-action:pan-y}
-#bands,#plus,#stops{position:absolute;inset:0}
+#bands,#plus,#stops,#heads{position:absolute;inset:0}#heads{pointer-events:none}#heads .band{background:none!important;border:0}
 #stops,#plus{pointer-events:none}.pin,.lbl,.fork,.plus{pointer-events:auto}
 #svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .band{position:absolute;left:0;right:0;border-top:2px dashed var(--bline);transition:background .4s}
@@ -76,6 +76,7 @@ input[type=file]{display:none}
 .nar .fork{left:34px;border-left-width:6px;border-left-color:var(--pin)}.nar .fork::after{display:none}
 .bname{pointer-events:auto;border:0;background:transparent;padding:4px 6px;margin-left:-6px;border-radius:8px;font-weight:800;font-size:clamp(19px,2.4vw,24px);color:var(--reg);line-height:1.1;text-align:left}
 .bname small{display:block;font-size:13px;font-weight:700;color:var(--msoft)}
+.bname,.badd{background:var(--halo)!important}.badd:hover{background:var(--reg)!important}
 .bname:hover{background:light-dark(#a8551b14,#a8551b22)}
 .badd{pointer-events:auto;min-height:34px;border:2px dashed var(--reg);background:transparent;color:var(--reg);border-radius:999px;padding:0 14px;font-weight:700;font-size:14px;line-height:1}
 .badd:hover{background:var(--reg);color:var(--mapbg);border-style:solid}
@@ -220,6 +221,28 @@ input[type=file]{display:none}
 .tema i{width:28px;height:28px;border-radius:50%;border:2px solid var(--edge);flex:none}
 .tema[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tema:hover{transform:translateY(-1px)}
+
+#deco{pointer-events:none}
+.tw{animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.25}}
+#mroute path{fill:none;stroke-width:9;stroke-linecap:round}
+:root[data-t=metro] #route{stroke:transparent}
+.lb{display:none}
+:root[data-t=metro] .lb{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:999px;color:#fff;font-size:12px;font-weight:800;margin-right:6px;vertical-align:1px}
+:root[data-t=metro] .pin i{border-color:var(--lc)!important}
+:root[data-t=metro] .t-dec .pin i{border-radius:14px!important;transform:none!important;width:40px;inset:7px auto auto -2px;height:30px;border:4px solid #111!important;background:#fff!important;box-shadow:0 0 0 3px #fff}
+:root[data-t=metro] .t-dec .pin b{color:#111}
+:root[data-t=espacio]{--pat:none}
+:root[data-t=parque] .pin i{border-radius:50%;transform:none;background:#ffd36e;border:3px solid #3b2a12;box-shadow:0 0 0 6px #ffd36e55,0 0 0 12px #ffd36e22}
+:root[data-t=parque] .pin b{color:#3b2a12}
+:root[data-t=parque] .pin:hover i{transform:scale(1.12)}
+:root[data-t=parque] .pin::after{content:"";position:absolute;left:50%;top:38px;width:4px;height:14px;margin-left:-2px;background:#3b2a12;border-radius:2px}
+:root[data-t=parque] .t-dec .pin i{border-radius:4px;transform:rotate(-6deg);background:#c98a4a;border-color:#5b3a1c;box-shadow:none}
+:root[data-t=parque] .t-dec .pin b{color:#fff}
+:root[data-t=parque] .t-note .pin i{border-radius:4px;transform:none;background:#fff3c4;border-color:#5b3a1c;box-shadow:none}
+:root[data-t=parque] .t-code .pin i{border-radius:8px;background:#2f6b2a;transform:none;box-shadow:none}
+:root[data-t=parque] .lbl{top:44px}
+:root[data-t=parque] .nar .lbl{top:-15px}
 /* barra de Claude */
 .ai{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:end;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 16px;margin-bottom:18px;box-shadow:4px 4px 0 var(--em)}
 .ai[hidden]{display:none}
@@ -308,8 +331,8 @@ input[type=file]{display:none}
  </div>
  <div id="map" class="in">
   <div id="bands"></div>
-  <svg id="svg" aria-hidden="true"><path id="route-casing"/><path id="route"/><path id="done"/><g id="segs" visibility="hidden"></g><g id="marks"></g><g id="hiker" visibility="hidden"><circle r="17" fill="#d6127e" opacity=".25"/><circle r="12" fill="var(--ink)" stroke="#fbfbf2" stroke-width="3"/><circle r="4.5" fill="#bfe3ee"/></g></svg>
-  <div id="plus"></div>
+  <svg id="svg" aria-hidden="true"><defs><radialGradient id="neb1"><stop offset="0" stop-color="#ff6fb5" stop-opacity=".35"/><stop offset="1" stop-color="#ff6fb5" stop-opacity="0"/></radialGradient><radialGradient id="neb2"><stop offset="0" stop-color="#5b8cff" stop-opacity=".35"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/></radialGradient><radialGradient id="pl1" cx=".35" cy=".3"><stop offset="0" stop-color="#ffe2a8"/><stop offset="1" stop-color="#e0773a"/></radialGradient></defs><g id="deco"></g><path id="route-casing"/><path id="route"/><g id="mroute"></g><path id="done"/><g id="segs" visibility="hidden"></g><g id="marks"></g><g id="hiker" visibility="hidden"><circle r="17" fill="#d6127e" opacity=".25"/><circle r="12" fill="var(--ink)" stroke="#fbfbf2" stroke-width="3"/><circle r="4.5" fill="#bfe3ee"/></g></svg>
+  <div id="heads"></div><div id="plus"></div>
   <div id="stops"></div>
   <div id="say" hidden></div>
  </div>
@@ -526,6 +549,44 @@ function setTema(t,quiet){
  if(!quiet){stopWalk();drawMap();stats();toast('Escenario: '+t[0].toUpperCase()+t.slice(1))}
 }
 document.querySelector('.temas').addEventListener('click',e=>{const b=e.target.closest('.tema');if(b)setTema(b.dataset.t)});
+
+const LC=['#e4002b','#0072ce','#00a651','#f2a900','#8e2c90','#ff7f00'];
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function decorate(L){
+ const g=$('#deco');
+ if(!['parque','metro','espacio'].includes(TEMA)){g.innerHTML='';return}
+ const R=rng(Math.round(L.W*7+L.H*13)+TEMA.length*101),W=L.W,H=L.H,out=[];
+ const boxes=Object.values(L.pos).map(p=>L.narrow?[p.x-28,p.y-24,p.x+L.lw+44,p.y+(p.dec?150:84)]:[p.x-L.lw/2-8,p.y-(p.dec?150:30),p.x+L.lw/2+8,p.y+92]);
+ L.bands.forEach(b=>{if(b.sec)boxes.push(L.narrow?[70,b.top,W,b.top+100]:(b.side==='r'?[W*.45,b.top,W,b.top+74]:[0,b.top,W*.55,b.top+74])); if(b.emptyY!=null)boxes.push([0,b.emptyY,W,b.emptyY+60])});
+ boxes.push([L.start.x-16,L.start.y-16,L.start.x+200,L.start.y+16],[L.end.x-20,L.end.y-40,L.end.x+110,L.end.y+20]);
+ const pts=[];[...$('#segs').children].forEach(pa=>{const n=pa.getTotalLength();for(let l=0;l<=n;l+=18){const q=pa.getPointAtLength(l);pts.push([q.x,q.y])}});
+ const free=(x,y,r,road)=>{if(x<r||y<r||x>W-r||y>H-r)return false;for(const b of boxes)if(x+r>b[0]&&x-r<b[2]&&y+r>b[1]&&y-r<b[3])return false;if(road)for(const q of pts)if(Math.hypot(q[0]-x,q[1]-y)<r+road)return false;return true};
+ const place=(n,r,road,fn,tries=40)=>{let k=0;for(let t=0;t<n*tries&&k<n;t++){const x=R()*W,y=R()*H;if(free(x,y,r,road)){boxes.push([x-r,y-r,x+r,y+r]);fn(x,y);k++}}};
+ const area=W*H;
+ if(TEMA==='espacio'){
+  for(let i=0;i<3;i++){const x=R()*W,y=R()*H,rx=120+R()*160;out.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx*.6}" fill="url(#neb${i%2+1})" transform="rotate(${R()*60-30} ${x} ${y})"/>`)}
+  const n=Math.min(420,area/1500|0);
+  for(let i=0;i<n;i++){const x=R()*W,y=R()*H,big=R()<.08,r=big?1.4+R()*1.2:.4+R()*.9,o=(.25+R()*.75).toFixed(2);
+   out.push(big?`<g class="tw" style="animation-delay:${(R()*4).toFixed(1)}s"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><path d="M${x-r*3.5} ${y}H${x+r*3.5}M${x} ${y-r*3.5}V${y+r*3.5}" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/></g>`:`<circle cx="${x}" cy="${y}" r="${r}" fill="${R()<.15?'#ffd9a8':R()<.2?'#a8d4ff':'#fff'}" opacity="${o}"/>`)}
+  place(1,30,30,(x,y)=>out.push(`<g transform="translate(${x} ${y})"><ellipse rx="34" ry="9" fill="none" stroke="#ffd36e" stroke-opacity=".7" stroke-width="3" transform="rotate(-18)"/><circle r="18" fill="url(#pl1)"/><path d="M-33 6A34 9 0 0 0 31-15" fill="none" stroke="#ffd36e" stroke-width="3" transform="rotate(-2)"/></g>`));
+  place(2,10,20,(x,y)=>out.push(`<g transform="translate(${x} ${y})"><circle r="8" fill="#8f96b8"/><circle cx="-2" cy="-2" r="2" fill="#6d7397"/><circle cx="3" cy="2" r="1.4" fill="#6d7397"/></g>`));
+  place(1,20,24,(x,y)=>out.push(`<g transform="translate(${x} ${y}) rotate(-35)"><path d="M0 0h-70" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/><circle r="2.4" fill="#fff"/></g>`));
+ }
+ if(TEMA==='parque'){
+  place(Math.min(3,L.bands.length+1),40,40,(x,y)=>{const rx=34+R()*16;out.push(`<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${rx*.5}" fill="#7cc4e8" stroke="#5aa8cf" stroke-width="3"/><ellipse cx="${-rx*.3}" cy="-3" rx="${rx*.25}" ry="3" fill="#ffffff" opacity=".6"/><path d="M${rx*.2} 0q5-8 10 0" stroke="#3d7a3a" stroke-width="2" fill="none"/></g>`)});
+  place(Math.min(80,area/7000|0),20,22,(x,y)=>{const s=.75+R()*.6,c=R()<.5?['#3f8f3a','#57a84d']:['#2f7a3f','#4a9a55'];out.push(`<g transform="translate(${x} ${y}) scale(${s.toFixed(2)})"><ellipse cx="3" cy="17" rx="15" ry="5" fill="#000" opacity=".12"/><rect x="-2.5" y="4" width="5" height="13" rx="2" fill="#8a5a2b"/><circle r="14" fill="${c[0]}"/><circle cx="-4" cy="-4" r="8" fill="${c[1]}"/></g>`)});
+  place(Math.min(26,area/22000|0),10,16,(x,y)=>{const col=['#ff7a9a','#ffd23f','#ffffff','#c58cff'][R()*4|0];out.push(`<g transform="translate(${x} ${y})">${[0,1,2].map(i=>`<circle cx="${(i-1)*6}" cy="${i%2*4}" r="2.6" fill="${col}"/><circle cx="${(i-1)*6}" cy="${i%2*4}" r="1" fill="#e08a00"/>`).join('')}</g>`)});
+  place(Math.min(4,L.bands.length+1),22,22,(x,y)=>out.push(`<g transform="translate(${x} ${y})"><rect x="-18" y="-6" width="36" height="6" rx="2" fill="#a86b35"/><rect x="-18" y="2" width="36" height="5" rx="2" fill="#a86b35"/><path d="M-14 7v8M14 7v8" stroke="#5b3a1c" stroke-width="3"/></g>`));
+ }
+ if(TEMA==='metro'){
+  const y0=H*(.25+R()*.5),a=R()*80+40;
+  out.push(`<path d="M-20 ${y0}C${W*.3} ${y0-a} ${W*.6} ${y0+a} ${W+20} ${y0-a*.4}" stroke="light-dark(#cfe6f5,#16324a)" stroke-width="44" fill="none"/><path d="M-20 ${y0}C${W*.3} ${y0-a} ${W*.6} ${y0+a} ${W+20} ${y0-a*.4}" stroke="light-dark(#b8daf0,#1d3e5a)" stroke-width="3" stroke-dasharray="14 10" fill="none"/>`);
+  for(let x=-H;x<W+H;x+=110)out.push(`<path d="M${x} 0L${x+H*.22} ${H}" stroke="light-dark(#e9e9e4,#202327)" stroke-width="${R()<.3?7:3}"/>`);
+  for(let y=40;y<H;y+=95+R()*40)out.push(`<path d="M0 ${y}L${W} ${y-W*.08}" stroke="light-dark(#e9e9e4,#202327)" stroke-width="${R()<.3?7:3}"/>`);
+  place(Math.min(5,L.bands.length+1),36,30,(x,y)=>{const w=60+R()*50,h=40+R()*30;out.push(`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="8" fill="light-dark(#d4ecc8,#1b2e1d)"/>`)});
+ }
+ g.innerHTML=out.join('');
+}
 /* disposición del mapa */
 let LAY=null;
 function layout(){
@@ -552,7 +613,7 @@ function layout(){
    items.forEach((n,j)=>{
     const jj=dir>0?j:K-1-j;
     const x=narrow?(dir>0?42:54):padX+slot*(jj+.5);
-    pos[n.id]={x,y:pinY,row,dir,j};
+    pos[n.id]={x,y:pinY,row,dir,j,band:gi,dec:n.type==='dec'};
    });
    rows.push({pinY,dir,count:items.length});row++;
    y=pinY+(narrow?(hasDec?172:104):118);
@@ -606,10 +667,14 @@ function drawMap(skipId){
  const L=layout();
  MAP.style.height=L.H+'px';MAP.classList.toggle('nar',L.narrow);
  SVG.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
- BANDS.innerHTML=L.bands.map(b=>`<div class="band ${b.tint}" style="top:${b.top}px;height:${b.bottom-b.top}px">${b.sec?`<div class="bhead ${b.side}"><button class="bname" data-id="${b.sec.id}" type="button"><small>${V().sec}</small>${esc(b.sec.text)||'Sin nombre'}</button><button class="badd" data-after="${idx(b.sec.id)}" type="button">${V().add}</button></div>`:''}${b.emptyY!=null?`<div class="empty" style="top:${b.emptyY+(b.sec?8:30)}px">${b.sec?'Región vacía: planta aquí su primera parada':'Mapa vacío: toca el botón más para plantar la primera parada'}</div>`:''}</div>`).join('');
+ const bandHTML=(b,head)=>`<div class="band ${b.tint}" style="top:${b.top}px;height:${b.bottom-b.top}px">${head&&b.sec?`<div class="bhead ${b.side}"><button class="bname" data-id="${b.sec.id}" type="button"><small><b class="lb" style="background:${LC[L.bands.indexOf(b)%LC.length]}">L${L.bands.filter(x=>x.sec).indexOf(b)+1}</b>${V().sec}</small>${esc(b.sec.text)||'Sin nombre'}</button><button class="badd" data-after="${idx(b.sec.id)}" type="button">${V().add}</button></div>`:''}${head&&b.emptyY!=null?`<div class="empty" style="top:${b.emptyY+(b.sec?8:30)}px">${b.sec?'Vacía: toca el botón para agregar el primer elemento':'Mapa vacío: toca el botón más para empezar'}</div>`:''}</div>`;
+ BANDS.innerHTML=L.bands.map(b=>bandHTML(b,false)).join('');
+ $('#heads').innerHTML=L.bands.map(b=>bandHTML(b,true)).join('');
  const d=L.segs.map(s=>s.d).join(' ');
  $('#route').setAttribute('d',d);$('#route-casing').setAttribute('d',d);
+ $('#mroute').innerHTML=TEMA==='metro'?L.segs.map(g=>{const bi=(g.b.band??g.a.band??0);return `<path d="${g.d}" stroke="${LC[bi%LC.length]}"/>`}).join(''):'';
  $('#segs').innerHTML=L.segs.map(s=>`<path d="${s.d}"/>`).join('');
+ decorate(L);
  const s=L.start,e=L.end;
  $('#marks').innerHTML=`<g class="mark" transform="translate(${s.x} ${s.y})"><circle r="11" fill="var(--ink)"/><circle r="4" fill="#bfe3ee"/><text x="18" y="5">${V().start}</text></g>`+
   `<g class="mark" transform="translate(${e.x} ${e.y})"><path d="M-2 14V-18" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M0-18h18l-5 6 5 6H0z" fill="#d6127e" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><text x="16" y="-26">${V().end}</text></g>`;
@@ -621,7 +686,7 @@ function drawMap(skipId){
   const isNew=!el;
   if(isNew){el=document.createElement('div');el.dataset.id=n.id;el.style.transition='none';STOPS.appendChild(el)}
   el.className='stop t-'+n.type+(isNew&&(cascade||n._fresh)?' born':'')+(landed===n.id?' land':'')+(el.classList.contains('drag')?' drag':'');
-  el.style.setProperty('--lw',L.lw+'px');el.style.setProperty('--fw',Math.min(L.lw,190)+'px');
+  el.style.setProperty('--lw',L.lw+'px');el.style.setProperty('--lc',LC[p.band%LC.length]);el.style.setProperty('--fw',Math.min(L.lw,190)+'px');
   el.style.setProperty('--d',(cascade?Math.min(k++,16)*70:0)+'ms');
   el.innerHTML=pinHTML(n);
   if(n.id!==skipId)el.style.transform=`translate(${p.x}px,${p.y}px)`;
@@ -735,7 +800,7 @@ function switchKind(k){
  n.type=k;
  if(k==='dec'){const c=classify('Si '+txt);n.cond=c.type==='dec'?c.cond:txt;n.then=c.type==='dec'?c.then:'';n.kw='Si'}else n.text=txt;
  const id=n.id;hintId=id;render();
- const a=STOPS.querySelector(`[data-id="${id}"] .pin`)||BANDS.querySelector(`[data-id="${id}"]`);
+ const a=STOPS.querySelector(`[data-id="${id}"] .pin`)||$('#heads').querySelector(`[data-id="${id}"]`);
  if(a)openPop(id,a);
 }
 pop.addEventListener('click',e=>{
@@ -773,7 +838,7 @@ menu.addEventListener('click',e=>{
  const n={id:nid(),type:k,_fresh:1};if(k==='dec'){n.kw='Si';n.cond='';n.then=''}else n.text='';
  S.nodes.splice(insAt+1,0,n);closeMenu();burst(...menuXY);
  render({quiet:true});
- const a=STOPS.querySelector(`[data-id="${n.id}"] .pin`)||BANDS.querySelector(`[data-id="${n.id}"]`);
+ const a=STOPS.querySelector(`[data-id="${n.id}"] .pin`)||$('#heads').querySelector(`[data-id="${n.id}"]`);
  if(a){a.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'});setTimeout(()=>openPop(n.id,a),RM.matches?0:420)}
 });
 document.addEventListener('pointerdown',e=>{
@@ -781,7 +846,7 @@ document.addEventListener('pointerdown',e=>{
  if(!pop.hidden&&!pop.contains(e.target)&&!e.target.closest('.pin,.lbl,.fork,.bname'))finish();
 });
 PLUS.addEventListener('click',e=>{const b=e.target.closest('.plus');if(b)openMenu(b)});
-BANDS.addEventListener('click',e=>{
+$('#heads').addEventListener('click',e=>{
  const a=e.target.closest('.badd');if(a){openMenu(a);return}
  const n=e.target.closest('.bname');if(n){if(editing&&editing!==n.dataset.id)finish();openPop(n.dataset.id,n)}
 });
