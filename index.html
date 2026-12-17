@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Taller de skills</title>
-<meta name="claude:search" content="Editor visual y lúdico de skills (archivos SKILL.md) para geógrafos, analistas y otros perfiles no programadores. La skill se dibuja como un mapa de excursión: cada sección es una región, cada paso una parada en un sendero y cada decisión un cruce con desvío; un marcador recorre la ruta como lo haría Claude. Se arrastran paradas, se plantan nuevas con el botón más, se le pueden pedir cambios a Claude por voz o por escrito, y el texto del SKILL.md se escribe solo en una franja traductora y un cajón lateral.">
+<meta name="claude:search" content="Editor visual y lúdico de skills (archivos SKILL.md) para cualquier persona, no solo programadores. La skill se dibuja como un recorrido con escenarios intercambiables (cuaderno, relieve, metro, espacio, parque): cada sección es una zona, cada paso una parada en un sendero y cada decisión un cruce con desvío; un marcador recorre la ruta como lo haría Claude. Se arrastran paradas, se plantan nuevas con el botón más, se le pueden pedir cambios a Claude por voz o por escrito, y el texto del SKILL.md se escribe solo en una franja traductora y un cajón lateral.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@ button{cursor:pointer}
 .pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 .in{max-width:1240px;margin:auto}
 
-header{background:var(--sea);border-bottom:3px solid var(--edge);padding-block:22px 20px}
+header{background:var(--head);border-bottom:3px solid var(--edge);padding-block:22px 20px}
 header .in{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
 .brand{font-weight:800;font-size:14px;margin:0 0 4px;color:var(--emd)}
 h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 6px}
@@ -60,32 +60,32 @@ input[type=file]{display:none}
 .stats span b{color:var(--emd)}
 
 /* mapa */
-#map{position:relative;margin:0 auto 24px;border:2px solid var(--edge);border-radius:18px;overflow:hidden;background:var(--bg) var(--topo);box-shadow:5px 5px 0 var(--sh);touch-action:pan-y}
+#map{position:relative;margin:0 auto 24px;border:2px solid var(--edge);border-radius:18px;overflow:hidden;background-color:var(--mapbg);background-image:var(--pat);background-size:var(--patsz);color:var(--mink);transition:background-color .4s;box-shadow:5px 5px 0 var(--sh);touch-action:pan-y}
 #bands,#plus,#stops{position:absolute;inset:0}
 #stops,#plus{pointer-events:none}.pin,.lbl,.fork,.plus{pointer-events:auto}
 #svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.band{position:absolute;left:0;right:0;border-top:2px dashed light-dark(#a8551b66,#a8551b88)}
+.band{position:absolute;left:0;right:0;border-top:2px dashed var(--bline);transition:background .4s}
 .band:first-child{border-top:0}
-.band.t1{background:light-dark(#bfe3ee59,#12354466)}
-.band.t2{background:light-dark(#f1efdc99,#11253099)}
+.band.t1{background:var(--band1)}
+.band.t2{background:var(--band2)}
 .bhead{position:absolute;left:20px;top:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;right:20px;pointer-events:none}
 .bhead.r{flex-direction:row-reverse;text-align:right}.bhead.r .bname{text-align:right;margin:0 -6px 0 0}
 .nar .bhead{left:80px;right:12px}.nar .empty{left:80px;text-align:left}
 .nar .lbl{top:-15px;left:30px;margin-left:0;text-align:left}
 .nar .fork{bottom:auto;top:86px;left:30px;margin-left:0}
-.nar .fork{left:34px;border-left-width:6px;border-left-color:var(--em)}.nar .fork::after{display:none}
-.bname{pointer-events:auto;border:0;background:transparent;padding:4px 6px;margin-left:-6px;border-radius:8px;font-weight:800;font-size:clamp(19px,2.4vw,24px);color:var(--brown);line-height:1.1;text-align:left}
-.bname small{display:block;font-size:13px;font-weight:700;color:var(--soft)}
+.nar .fork{left:34px;border-left-width:6px;border-left-color:var(--pin)}.nar .fork::after{display:none}
+.bname{pointer-events:auto;border:0;background:transparent;padding:4px 6px;margin-left:-6px;border-radius:8px;font-weight:800;font-size:clamp(19px,2.4vw,24px);color:var(--reg);line-height:1.1;text-align:left}
+.bname small{display:block;font-size:13px;font-weight:700;color:var(--msoft)}
 .bname:hover{background:light-dark(#a8551b14,#a8551b22)}
-.badd{pointer-events:auto;min-height:34px;border:2px dashed var(--brown);background:transparent;color:var(--brown);border-radius:999px;padding:0 14px;font-weight:700;font-size:14px;line-height:1}
-.badd:hover{background:var(--brown);color:#fff;border-style:solid}
+.badd{pointer-events:auto;min-height:34px;border:2px dashed var(--reg);background:transparent;color:var(--reg);border-radius:999px;padding:0 14px;font-weight:700;font-size:14px;line-height:1}
+.badd:hover{background:var(--reg);color:var(--mapbg);border-style:solid}
 .empty{position:absolute;left:20px;right:20px;color:var(--soft);font-size:15px;text-align:center}
 
-#route-casing{fill:none;stroke:light-dark(#ffffff,#0d1c24);stroke-width:12;stroke-linecap:round}
-#route{fill:none;stroke:var(--em);stroke-width:4;stroke-linecap:round;stroke-dasharray:2 10}
+#route-casing{fill:none;stroke:var(--casing);stroke-width:var(--cw);stroke-linecap:round}
+#route{fill:none;stroke:var(--route);stroke-width:var(--rw);stroke-linecap:round;stroke-dasharray:var(--dash)}
 #done{fill:none;stroke:var(--em);stroke-width:5;stroke-linecap:round}
 .dragging #route{stroke-opacity:.5}
-.mark text{font:800 13px "Overpass",sans-serif;fill:var(--ink)}
+.mark text{font:800 13px "Overpass",sans-serif;fill:var(--mink)}
 
 .plus{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--edge);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;box-shadow:2px 2px 0 var(--sh);transition:transform .18s,background .18s,opacity .2s}
 .plus::after{content:"";position:absolute;inset:-8px}
@@ -96,12 +96,12 @@ input[type=file]{display:none}
 .stop{position:absolute;left:0;top:0;width:0;height:0;transition:transform .55s cubic-bezier(.3,1.35,.5,1)}
 .stop.drag{transition:none;z-index:20}
 .pin{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:grab;touch-action:none;z-index:2}
-.pin i{position:absolute;inset:3px;background:var(--em);border:2.5px solid var(--edge);border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:2px 3px 0 var(--sh);transition:transform .2s}
+.pin i{position:absolute;inset:3px;background:var(--pin);border:2.5px solid var(--edge);border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:2px 3px 0 var(--sh);transition:transform .2s}
 .pin b{position:relative;color:#fff;font-weight:800;font-size:15px;line-height:1;margin-top:2px}
 .pin:hover i{transform:rotate(-45deg) scale(1.12)}
 .t-dec .pin i{border-radius:6px;transform:rotate(45deg) scale(.86);background:var(--card)}
 .t-dec .pin:hover i{transform:rotate(45deg) scale(.98)}
-.t-dec .pin b{color:var(--em);font-size:20px;margin-top:3px}
+.t-dec .pin b{color:var(--pin);font-size:20px;margin-top:3px}
 .t-note .pin i{border-radius:4px 4px 14px 4px;transform:rotate(-4deg);background:var(--sea)}
 .t-note .pin:hover i{transform:rotate(4deg) scale(1.1)}
 .t-note .pin b{color:var(--ink);font-style:italic;font-family:Georgia,serif;font-size:18px}
@@ -112,15 +112,15 @@ input[type=file]{display:none}
 .drag.t-dec .pin i{transform:rotate(45deg) scale(1.1)}
 .drag .pin{cursor:grabbing}
 .lbl{position:absolute;top:30px;left:0;width:var(--lw);margin-left:calc(var(--lw) / -2);text-align:center;font-size:15px;line-height:1.35;cursor:pointer;padding:2px 4px;border-radius:8px}
-.lbl small{display:inline-block;font-size:13px;font-weight:700;color:var(--soft);margin-bottom:1px;background:light-dark(#fbfbf2d9,#0d1c24d9);border-radius:4px;padding:0 4px}
-.lbl span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;background:light-dark(#fbfbf2d9,#0d1c24d9);border-radius:6px;padding:0 4px;box-decoration-break:clone}
+.lbl small{display:inline-block;font-size:13px;font-weight:700;color:var(--msoft);margin-bottom:1px;background:var(--halo);border-radius:4px;padding:0 4px}
+.lbl span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;background:var(--halo);border-radius:6px;padding:0 4px;box-decoration-break:clone}
 .lbl:hover span{text-decoration:underline;text-decoration-color:var(--em);text-underline-offset:3px}
 .t-dec .lbl span{font-weight:700}
-.t-note .lbl span{font-style:italic;color:var(--soft)}
+.t-note .lbl span{font-style:italic;color:var(--msoft)}
 .t-code .lbl span{font:13px/1.4 "Overpass Mono",monospace}
-.fork{position:absolute;bottom:42px;left:0;width:var(--fw);margin-left:calc(var(--fw) / -2);background:var(--sea);color:var(--ink);border:2px solid var(--edge);border-radius:12px;padding:8px 12px 7px;font-size:14px;line-height:1.35;box-shadow:2px 2px 0 var(--sh);cursor:pointer;text-align:left}
-.fork::after{content:"";position:absolute;left:50%;top:100%;height:20px;border-left:3px dashed var(--em)}
-.fork small{display:block;font-weight:800;font-size:13px;color:var(--emd)}
+.fork{position:absolute;bottom:42px;left:0;width:var(--fw);margin-left:calc(var(--fw) / -2);background:var(--fork);color:#13242e;border:2px solid var(--edge);border-radius:12px;padding:8px 12px 7px;font-size:14px;line-height:1.35;box-shadow:2px 2px 0 var(--sh);cursor:pointer;text-align:left}
+.fork::after{content:"";position:absolute;left:50%;top:100%;height:20px;border-left:3px dashed var(--pin)}
+.fork small{display:block;font-weight:800;font-size:13px;color:#a30d60}
 .fork span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .stop.hot .pin i{background:#1f8a5b}
 .stop.hot.t-dec .pin i,.stop.hot.t-note .pin i,.stop.hot.t-code .pin i{outline:4px solid #1f8a5b;outline-offset:2px}
@@ -190,6 +190,36 @@ input[type=file]{display:none}
 .spark{position:fixed;width:10px;height:10px;border-radius:50% 50% 50% 0;pointer-events:none;z-index:70;animation:spark .7s cubic-bezier(.1,.7,.3,1) forwards}
 
 
+
+/* escenarios */
+:root{--head:light-dark(#f1f0ea,#1b1d22);--mapbg:light-dark(#ffffff,#15171b);--pat:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);--patsz:26px 26px;--grid:light-dark(#e6e6ef,#23262d);
+ --mink:light-dark(#1b1d22,#eeeeea);--msoft:light-dark(#5b5f6a,#a9adb8);--halo:light-dark(#ffffffe0,#15171be0);--route:light-dark(#1b1d22,#eeeeea);--rw:3.5px;--dash:1 9;--casing:light-dark(#ffffff,#15171b);--cw:12px;
+ --pin:#ff5a36;--band1:light-dark(#fff6cc,#2a2716);--band2:transparent;--bline:light-dark(#1b1d2233,#eeeeea33);--reg:light-dark(#1b1d22,#f5f5f0);--fork:#fff1b8}
+:root[data-t=relieve]{--head:var(--sea);--mapbg:var(--bg);--pat:var(--topo);--patsz:auto;--mink:var(--ink);--msoft:var(--soft);--halo:light-dark(#fbfbf2d9,#0d1c24d9);--route:var(--em);--rw:4px;--dash:2 10;--casing:light-dark(#ffffff,#0d1c24);
+ --pin:var(--em);--band1:light-dark(#bfe3ee59,#12354466);--band2:light-dark(#f1efdc99,#11253099);--bline:light-dark(#a8551b66,#a8551b88);--reg:var(--brown);--fork:#bfe3ee}
+:root[data-t=metro]{--head:#ffd100;--mapbg:light-dark(#f7f7f5,#141619);--pat:none;--mink:light-dark(#111,#f2f2f2);--msoft:light-dark(#555,#aaa);--halo:light-dark(#f7f7f5e6,#141619e6);--route:#e4002b;--rw:9px;--dash:none;--casing:light-dark(#ffffff,#141619);--cw:15px;
+ --pin:#e4002b;--band1:light-dark(#eaf0ff,#1a2233);--band2:transparent;--bline:light-dark(#0039a633,#5b8cff44);--reg:light-dark(#0039a6,#8fb0ff);--fork:#dfe8ff}
+:root[data-t=metro] header{color:#111}
+:root[data-t=metro] .pin i,:root[data-t=metro] .t-note .pin i{border-radius:50%;transform:none;background:#fff;border:5px solid #111;box-shadow:none}
+:root[data-t=metro] .pin b,:root[data-t=metro] .t-note .pin b{color:#111}
+:root[data-t=metro] .pin:hover i{transform:scale(1.15)}
+:root[data-t=espacio]{--head:#0b1030;--mapbg:#0b1030;--pat:radial-gradient(#ffffffcc 1px,transparent 1.6px),radial-gradient(#ffffff66 1px,transparent 1.6px);--patsz:41px 41px,67px 67px;--mink:#eef0ff;--msoft:#aeb5e0;--halo:#0b1030d9;--route:#9fd3ff;--rw:3px;--dash:6 8;--casing:#0b1030;--cw:10px;
+ --pin:#ff6fb5;--band1:#ffffff0a;--band2:#7a5cff14;--bline:#ffffff22;--reg:#ffd36e;--fork:#e3dcff}
+:root[data-t=espacio] header{color:#eef0ff}:root[data-t=espacio] header p{color:#c9cdef}:root[data-t=espacio] .brand{color:#ff8cc6}
+:root[data-t=espacio] .pin i{border-radius:50%;transform:none;background:radial-gradient(circle at 35% 30%,#ffc3e0,#ff6fb5 45%,#7a5cff);border-color:#eef0ff;box-shadow:0 0 0 4px #ffffff14}
+:root[data-t=espacio] .pin:hover i{transform:scale(1.15)}
+:root[data-t=espacio] .t-dec .pin i{border-radius:6px;transform:rotate(45deg) scale(.86);background:#0b1030}
+:root[data-t=espacio] .t-dec .pin b{color:#ffd36e}
+:root[data-t=espacio] #map{border-color:#0b1030}
+:root[data-t=parque]{--head:light-dark(#cfe8b4,#132416);--mapbg:light-dark(#e3f1cf,#132416);--pat:radial-gradient(light-dark(#9cc77b,#2c4a2c) 1.4px,transparent 2px);--patsz:22px 22px;--mink:light-dark(#1f2a17,#eaf3df);--msoft:light-dark(#4d5e3f,#a9c09a);--halo:light-dark(#e3f1cfe6,#132416e6);--route:light-dark(#8a5a2b,#c99863);--rw:4px;--dash:3 8;--casing:light-dark(#f3e3c3,#3a2a18);--cw:18px;
+ --pin:#ff7a1a;--band1:light-dark(#d1e8b6,#1a3320);--band2:transparent;--bline:light-dark(#2f6b2a44,#7fbf7844);--reg:light-dark(#2f6b2a,#9fd79a);--fork:#fff3c4}
+/* selector de escenario */
+.temas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.temas>span{font-size:14px;font-weight:700;color:var(--soft);margin-right:2px}
+.tema{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 6px;border-radius:999px;border:2px solid var(--edge);background:var(--card);font-weight:700;font-size:14px;line-height:1}
+.tema i{width:28px;height:28px;border-radius:50%;border:2px solid var(--edge);flex:none}
+.tema[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tema:hover{transform:translateY(-1px)}
 /* barra de Claude */
 .ai{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:end;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 16px;margin-bottom:18px;box-shadow:4px 4px 0 var(--em)}
 .ai[hidden]{display:none}
@@ -228,10 +258,11 @@ input[type=file]{display:none}
   <div>
    <p class="brand">AscendIA</p>
    <h1>Taller de skills</h1>
-   <p>Una skill es una receta en texto que Claude sigue paso a paso. Aquí la ves como una excursión: cada sección es una región, cada paso una parada y cada decisión un cruce.</p>
+   <p>Una skill es una receta en texto que Claude sigue paso a paso. Aquí la ves como un recorrido: cada sección es una zona, cada paso una parada y cada decisión un cruce. Elige el escenario que más te guste.</p>
   </div>
   <div class="tools">
    <span class="sel"><select id="ej" class="btn" aria-label="Cargar un ejemplo">
+    <option value="sg">Ejemplo: resumen de reuniones</option>
     <option value="s1">Ejemplo: mapa de calor desde un CSV</option>
     <option value="s2">Ejemplo: publicar una capa en GeoServer</option>
     <option value="s0">Empezar en blanco</option>
@@ -251,6 +282,15 @@ input[type=file]{display:none}
   <p class="hint" id="hint"></p>
  </section>
 
+ <div class="bar in" style="margin-bottom:0">
+  <div class="temas" role="group" aria-label="Escenario del recorrido"><span>Escenario</span>
+   <button class="tema" data-t="cuaderno" aria-pressed="true"><i style="background:#fff;background-image:linear-gradient(#cfd0dc 1px,transparent 1px),linear-gradient(90deg,#cfd0dc 1px,transparent 1px);background-size:6px 6px"></i>Cuaderno</button>
+   <button class="tema" data-t="relieve" aria-pressed="false"><i style="background:#bfe3ee;box-shadow:inset 0 0 0 5px #fbfbf2,inset 0 0 0 7px #a8551b"></i>Relieve</button>
+   <button class="tema" data-t="metro" aria-pressed="false"><i style="background:linear-gradient(90deg,#fff 40%,#e4002b 40% 60%,#fff 60%)"></i>Metro</button>
+   <button class="tema" data-t="espacio" aria-pressed="false"><i style="background:radial-gradient(circle at 35% 30%,#ffc3e0,#ff6fb5 40%,#7a5cff 70%,#0b1030 72%)"></i>Espacio</button>
+   <button class="tema" data-t="parque" aria-pressed="false"><i style="background:radial-gradient(#ff7a1a 30%,#e3f1cf 32%)"></i>Parque</button>
+  </div>
+ </div>
  <div class="bar in">
   <div class="stats" id="stats"></div>
   <div class="tools">
@@ -302,6 +342,29 @@ input[type=file]{display:none}
 <div id="pop" hidden role="dialog" aria-label="Editar parada"></div>
 <div id="toast" role="status"></div>
 
+<script type="text/plain" id="sg">---
+name: resumen-de-reuniones
+description: Resume notas o transcripciones de reuniones en acuerdos, tareas y responsables. Úsala cuando el usuario pegue notas de una reunión o pida el resumen de una llamada.
+---
+
+# Resumen de reuniones
+
+## Antes de empezar
+1. Lee todas las notas o la transcripción completa.
+2. Si faltan los nombres de los asistentes, entonces pregunta quién estuvo en la reunión.
+
+## Armar el resumen
+1. Escribe en dos líneas de qué trató la reunión.
+2. Lista los acuerdos tomados, uno por línea.
+3. Crea una tabla de tareas con responsable y fecha.
+4. Si una tarea no tiene fecha, entonces márcala como "sin fecha" en lugar de inventarla.
+
+## Entregar
+1. Muestra el resumen en el chat.
+2. Si el usuario lo pide por correo, entonces redacta el correo con el resumen al final.
+
+Mantén un tono neutro y no agregues opiniones.
+</script>
 <script type="text/plain" id="s1">---
 name: mapa-de-calor-desde-csv
 description: Convierte un CSV con coordenadas en un mapa de calor interactivo con Leaflet. Úsala cuando el usuario comparta una tabla de puntos (incidencias, ventas, muestras de campo) y pida verlos en un mapa web.
@@ -443,6 +506,26 @@ const push=()=>{hist.push(JSON.stringify(S));if(hist.length>120)hist.shift();fut
 function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());closePop();render();toast('Deshecho')}
 function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());closePop();render();toast('Rehecho')}
 
+
+const VOC={
+ cuaderno:{sec:'Sección',step:'Paso',dec:'Decisión',note:'Nota',code:'Plantilla',steps:'pasos',decs:'decisiones',secs:'secciones',add:'+ paso aquí',fork:'Si es así',start:'Inicio: llega un pedido',end:'Entrega'},
+ relieve:{sec:'Región',step:'Parada',dec:'Cruce',note:'Nota',code:'Plantilla',steps:'paradas',decs:'cruces',secs:'regiones',add:'+ parada aquí',fork:'Si es así, desvío',start:'Inicio: llega un pedido',end:'Entrega'},
+ metro:{sec:'Línea',step:'Estación',dec:'Transbordo',note:'Aviso',code:'Boleto',steps:'estaciones',decs:'transbordos',secs:'líneas',add:'+ estación aquí',fork:'Si es así, transbordo a',start:'Origen: llega un pedido',end:'Destino'},
+ espacio:{sec:'Sector',step:'Planeta',dec:'Agujero de gusano',note:'Bitácora',code:'Señal',steps:'planetas',decs:'atajos',secs:'sectores',add:'+ planeta aquí',fork:'Si es así, salto a',start:'Despegue: llega un pedido',end:'Aterrizaje'},
+ parque:{sec:'Zona',step:'Parada',dec:'Bifurcación',note:'Letrero',code:'Mapa de bolsillo',steps:'paradas',decs:'bifurcaciones',secs:'zonas',add:'+ parada aquí',fork:'Si es así, toma el atajo',start:'Entrada: llega un pedido',end:'Salida'}};
+let TEMA='cuaderno';const V=()=>VOC[TEMA];
+function setTema(t,quiet){
+ if(!VOC[t])t='cuaderno';TEMA=t;document.documentElement.dataset.t=t;
+ document.querySelectorAll('.tema').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+ try{localStorage.setItem('taller-tema',t)}catch(e){}
+ menu.querySelector('[data-kind=step] span').firstChild.textContent=V().step;
+ menu.querySelector('[data-kind=dec] span').firstChild.textContent=V().dec;
+ menu.querySelector('[data-kind=note] span').firstChild.textContent=V().note;
+ menu.querySelector('[data-kind=code] span').firstChild.textContent=V().code;
+ menu.querySelector('[data-kind=sec] span').firstChild.textContent='Nueva '+V().sec.toLowerCase();
+ if(!quiet){stopWalk();drawMap();stats();toast('Escenario: '+t[0].toUpperCase()+t.slice(1))}
+}
+document.querySelector('.temas').addEventListener('click',e=>{const b=e.target.closest('.tema');if(b)setTema(b.dataset.t)});
 /* disposición del mapa */
 let LAY=null;
 function layout(){
@@ -511,25 +594,25 @@ const mid=d=>{const n=d.match(/-?[\d.]+/g).map(Number);return{x:(n[0]+3*n[2]+3*n
 const PLUSI='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
 function pinHTML(n){
- const lab={step:'Parada '+n._n,dec:'Cruce '+n._n,note:'Nota',code:'Plantilla'}[n.type];
+ const lab={step:V().step+' '+n._n,dec:V().dec+' '+n._n,note:V().note,code:V().code}[n.type];
  const sym={step:n._n,dec:'?',note:'i',code:'&lt;/&gt;'}[n.type];
  const txt=n.type==='dec'?'¿'+(n.cond||'condición')+'?':n.type==='code'?(n.text||'').split('\n')[0]:(n.text||'Toca para escribir');
  const aria=`${lab}: ${n.type==='dec'?n.cond:n.text}`;
  let h=`<button class="pin" type="button" aria-label="${esc(aria)}. Arrastra para mover, toca para editar"><i></i><b>${sym}</b></button><div class="lbl"><small>${lab}</small><span>${esc(txt)}</span></div>`;
- if(n.type==='dec')h+=`<div class="fork"><small>Si es así, desvío</small><span>${esc(n.then)||'…'}</span></div>`;
+ if(n.type==='dec')h+=`<div class="fork"><small>${V().fork}</small><span>${esc(n.then)||'…'}</span></div>`;
  return h;
 }
 function drawMap(skipId){
  const L=layout();
  MAP.style.height=L.H+'px';MAP.classList.toggle('nar',L.narrow);
  SVG.setAttribute('viewBox',`0 0 ${L.W} ${L.H}`);
- BANDS.innerHTML=L.bands.map(b=>`<div class="band ${b.tint}" style="top:${b.top}px;height:${b.bottom-b.top}px">${b.sec?`<div class="bhead ${b.side}"><button class="bname" data-id="${b.sec.id}" type="button"><small>Región</small>${esc(b.sec.text)||'Sin nombre'}</button><button class="badd" data-after="${idx(b.sec.id)}" type="button">+ parada aquí</button></div>`:''}${b.emptyY!=null?`<div class="empty" style="top:${b.emptyY+(b.sec?8:30)}px">${b.sec?'Región vacía: planta aquí su primera parada':'Mapa vacío: toca el botón más para plantar la primera parada'}</div>`:''}</div>`).join('');
+ BANDS.innerHTML=L.bands.map(b=>`<div class="band ${b.tint}" style="top:${b.top}px;height:${b.bottom-b.top}px">${b.sec?`<div class="bhead ${b.side}"><button class="bname" data-id="${b.sec.id}" type="button"><small>${V().sec}</small>${esc(b.sec.text)||'Sin nombre'}</button><button class="badd" data-after="${idx(b.sec.id)}" type="button">${V().add}</button></div>`:''}${b.emptyY!=null?`<div class="empty" style="top:${b.emptyY+(b.sec?8:30)}px">${b.sec?'Región vacía: planta aquí su primera parada':'Mapa vacío: toca el botón más para plantar la primera parada'}</div>`:''}</div>`).join('');
  const d=L.segs.map(s=>s.d).join(' ');
  $('#route').setAttribute('d',d);$('#route-casing').setAttribute('d',d);
  $('#segs').innerHTML=L.segs.map(s=>`<path d="${s.d}"/>`).join('');
  const s=L.start,e=L.end;
- $('#marks').innerHTML=`<g class="mark" transform="translate(${s.x} ${s.y})"><circle r="11" fill="var(--ink)"/><circle r="4" fill="#bfe3ee"/><text x="18" y="5">Inicio: llega un pedido</text></g>`+
-  `<g class="mark" transform="translate(${e.x} ${e.y})"><path d="M-2 14V-18" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M0-18h18l-5 6 5 6H0z" fill="#d6127e" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><text x="16" y="-26">Entrega</text></g>`;
+ $('#marks').innerHTML=`<g class="mark" transform="translate(${s.x} ${s.y})"><circle r="11" fill="var(--ink)"/><circle r="4" fill="#bfe3ee"/><text x="18" y="5">${V().start}</text></g>`+
+  `<g class="mark" transform="translate(${e.x} ${e.y})"><path d="M-2 14V-18" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><path d="M0-18h18l-5 6 5 6H0z" fill="#d6127e" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><text x="16" y="-26">${V().end}</text></g>`;
  PLUS.innerHTML=L.segs.map((g,i)=>{const m=mid(g.d);return `<button class="plus" type="button" data-after="${g.after}" style="left:${m.x}px;top:${m.y}px" aria-label="Plantar una parada aquí">${PLUSI}</button>`}).join('');
  const seen=new Set();let k=0;
  for(const n of S.nodes){
@@ -600,7 +683,7 @@ function hint(){
 }
 function stats(){
  const c=t=>S.nodes.filter(n=>n.type===t).length;
- $('#stats').innerHTML=`<span><b>${c('sec')}</b> regiones</span><span><b>${c('step')}</b> paradas</span><span><b>${c('dec')}</b> cruces</span><span><b>${c('note')+c('code')}</b> notas</span>`;
+ $('#stats').innerHTML=`<span><b>${c('sec')}</b> ${V().secs}</span><span><b>${c('step')}</b> ${V().steps}</span><span><b>${c('dec')}</b> ${V().decs}</span><span><b>${c('note')+c('code')}</b> notas</span>`;
  $('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length;
 }
 function render(o={}){stopWalk();renderFicha();drawMap(o.skip);renderText(o.quiet);stats()}
@@ -617,11 +700,11 @@ const sample=id=>$('#'+id).textContent.replace(/^\n/,'');
 let editing=null;
 function openPop(id,anchor){
  closeMenu();editing=id;const n=find(id);if(!n)return;
- const kinds=Object.keys(NAMES).map(k=>`<button class="chip${n.type===k?' on':''}" data-kind="${k}" type="button">${NAMES[k]}</button>`).join('');
+ const kinds=Object.keys(NAMES).map(k=>`<button class="chip${n.type===k?' on':''}" data-kind="${k}" type="button">${V()[k]}</button>`).join('');
  const f=n.type==='dec'
   ?`<label for="e-cond">Si…<input id="e-cond" value="${esc(n.cond)}" autocomplete="off"></label><label for="e-then">Entonces…<textarea id="e-then">${esc(n.then)}</textarea></label>`
   :`<label for="e-text">${n.type==='sec'?'Nombre de la región':n.type==='code'?'Texto literal':'Qué hace Claude aquí'}<textarea id="e-text" class="${n.type==='code'?'mono':''}">${esc(n.text)}</textarea></label>`;
- pop.innerHTML=`<h3>${n.type==='sec'?'Región':n.type==='dec'?'Cruce':n.type==='note'?'Nota':n.type==='code'?'Plantilla':'Parada'}</h3><div class="kinds" aria-label="Cambiar tipo">${kinds}</div>${f}<div class="row"><button class="btn del" type="button">Quitar</button><button class="btn go ok" type="button">Listo</button></div>`;
+ pop.innerHTML=`<h3>${V()[n.type]}</h3><div class="kinds" aria-label="Cambiar tipo">${kinds}</div>${f}<div class="row"><button class="btn del" type="button">Quitar</button><button class="btn go ok" type="button">Listo</button></div>`;
  pop.hidden=false;
  const r=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
  let x=r.left+r.width/2-w/2,y=r.bottom+12;
@@ -768,8 +851,8 @@ function stopWalk(){
  $('#walk span').textContent='Recorrer como Claude';
 }
 function sayFor(n){
- if(n.type==='step')return`<small>Parada ${n._n}</small>${esc(n.text)}`;
- if(n.type==='dec')return`<small>Cruce: ¿${esc(n.cond)}?</small>Si es así, me desvío: ${esc(String(n.then).replace(/[.\s]+$/,''))}. Si no, sigo la ruta.`;
+ if(n.type==='step')return`<small>${V().step} ${n._n}</small>${esc(n.text)}`;
+ if(n.type==='dec')return`<small>${V().dec}: ¿${esc(n.cond)}?</small>Si es así, me desvío: ${esc(String(n.then).replace(/[.\s]+$/,''))}. Si no, sigo la ruta.`;
  if(n.type==='note')return`<small>Lo tengo presente</small>${esc(n.text)}`;
  return`<small>Uso esta plantilla</small><span style="font-family:'Overpass Mono',monospace;font-size:13px">${esc((n.text||'').split('\n')[0])}</span>`;
 }
@@ -885,7 +968,7 @@ function applyMd(md,resumen){
  async function run(){
   const req=ask.value.trim();if(!req||busy)return;
   busy=true;box.classList.add('busy');status('Claude está redibujando el mapa…');
-  const prompt=`Eres un editor de skills de Claude (archivos SKILL.md) para personas que trabajan con mapas y datos espaciales.
+  const prompt=`Eres un editor de skills de Claude (archivos SKILL.md) para todo tipo de personas.
 Aplica el pedido del usuario a la skill y devuelve la skill completa ya modificada.
 Formato obligatorio: conserva el bloque inicial --- con name y description ---. Secciones con "## ". Pasos como lista numerada "1. ...". Decisiones como "N. Si <condición>, entonces <acción>". Notas generales como párrafos sueltos. Plantillas en bloques de código con tres comillas invertidas.
 Cambia solo lo que se pide y mantén el idioma de la skill. Si el pedido no tiene que ver con la skill, devuélvela igual y explícalo en el resumen.
@@ -926,13 +1009,14 @@ ${ser(S).text}`;
  }
 })();
 /* inicio */
+let t0='cuaderno';try{t0=localStorage.getItem('taller-tema')||t0}catch(e){}setTema(t0,true);
 const HOT=window.claude?.hot;
 HOT?.snapshot?.(()=>({md:ser(S).text}));
 const start=d=>{
  let md=d&&d.md,saved=!!md;
  if(!md){try{md=localStorage.getItem('taller-skill');saved=!!md}catch(e){}}
- load(md||sample('s1'),true);
- if(saved&&md!==sample('s1'))$('#samplenote').hidden=true;
+ load(md||sample('sg'),true);
+ if(saved&&md!==sample('sg'))$('#samplenote').hidden=true;
 };
 HOT?.ready?HOT.ready(start):start(HOT?.data??{});
 }
