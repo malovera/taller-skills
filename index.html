@@ -243,6 +243,21 @@ input[type=file]{display:none}
 :root[data-t=parque] .t-code .pin i{border-radius:8px;background:#2f6b2a;transform:none;box-shadow:none}
 :root[data-t=parque] .lbl{top:44px}
 :root[data-t=parque] .nar .lbl{top:-15px}
+
+/* tarjeta de lectura al pasar el cursor */
+#peek{position:fixed;z-index:48;width:min(380px,calc(100vw - 24px));background:var(--card);color:var(--ink);border:2px solid var(--edge);border-radius:16px;box-shadow:5px 5px 0 var(--sh);padding:14px 16px 12px;pointer-events:none;animation:peekin .16s ease}
+#peek[hidden]{display:none}
+#peek .k{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--soft);margin-bottom:6px}
+#peek .k i{width:10px;height:10px;border-radius:50%;background:var(--pin);flex:none}
+#peek p{margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+#peek .if{font-weight:700}
+#peek .then{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--fork);color:#13242e;font-size:15px}
+#peek .then b{display:block;font-size:13px;color:#a30d60;margin-bottom:2px}
+#peek pre{margin:0;font:13px/1.5 "Overpass Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--code);color:var(--codeink);padding:10px 12px;border-radius:10px;max-height:260px;overflow:hidden}
+#peek code{font:.88em "Overpass Mono",monospace;background:light-dark(#13242e12,#ffffff1a);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+#peek .then code{background:#13242e14}
+#peek .hint{margin-top:10px;font-size:13px;color:var(--soft)}
+@keyframes peekin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 /* barra de Claude */
 .ai{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:end;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 16px;margin-bottom:18px;box-shadow:4px 4px 0 var(--em)}
 .ai[hidden]{display:none}
@@ -363,6 +378,7 @@ input[type=file]{display:none}
  <button data-kind="sec" role="menuitem"><svg class="ic" viewBox="0 0 26 26"><path d="M3 7l6-3 8 3 6-3v15l-6 3-8-3-6 3z" fill="#f1efdc" stroke="#a8551b" stroke-width="2"/></svg><span>Nueva región<small>Una sección que agrupa paradas</small></span></button>
 </div>
 <div id="pop" hidden role="dialog" aria-label="Editar parada"></div>
+<div id="peek" hidden aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 
 <script type="text/plain" id="sg">---
@@ -764,7 +780,7 @@ const sample=id=>$('#'+id).textContent.replace(/^\n/,'');
 /* editor emergente */
 let editing=null;
 function openPop(id,anchor){
- closeMenu();editing=id;const n=find(id);if(!n)return;
+ closeMenu();hidePeek();editing=id;const n=find(id);if(!n)return;
  const kinds=Object.keys(NAMES).map(k=>`<button class="chip${n.type===k?' on':''}" data-kind="${k}" type="button">${V()[k]}</button>`).join('');
  const f=n.type==='dec'
   ?`<label for="e-cond">Si…<input id="e-cond" value="${esc(n.cond)}" autocomplete="off"></label><label for="e-then">Entonces…<textarea id="e-then">${esc(n.then)}</textarea></label>`
@@ -907,6 +923,35 @@ STOPS.addEventListener('pointerover',e=>{
  lines.querySelector(`[data-n="${r[0]}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'});
 });
 
+
+/* tarjeta de lectura completa */
+const peek=$('#peek');let peekId=null;
+function showPeek(stop){
+ const id=stop.dataset.id,n=find(id);if(!n||D||walking||editing){hidePeek();return}
+ if(peekId===id&&!peek.hidden)return;peekId=id;
+ const lab={step:V().step+' '+n._n,dec:V().dec+' '+n._n,note:V().note,code:V().code}[n.type];
+ let body;const md=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+ if(n.type==='dec')body=`<p class="if">¿${md(n.cond)||'…'}?</p><div class="then"><b>${esc(V().fork)}</b>${md(n.then)||'…'}</div>`;
+ else if(n.type==='code')body=`<pre>${esc(n.text)}</pre>`;
+ else body=`<p>${md(n.text)||'Sin texto todavía'}</p>`;
+ const sec=[...S.nodes.slice(0,idx(id))].reverse().find(x=>x.type==='sec');
+ peek.innerHTML=`<div class="k"><i></i>${esc(lab)}${sec?' · '+esc(sec.text):''}</div>${body}<div class="hint">Toca para editar · arrastra para mover</div>`;
+ peek.hidden=false;
+ const r=(stop.querySelector('.lbl')||stop).getBoundingClientRect(),pr=stop.querySelector('.pin').getBoundingClientRect();
+ const w=peek.offsetWidth,h=peek.offsetHeight;
+ const top0=Math.min(pr.top,(stop.querySelector('.fork')||stop.querySelector('.pin')).getBoundingClientRect().top);
+ let x=pr.left+pr.width/2-w/2,y=r.bottom+10;
+ if(y+h>innerHeight-80)y=top0-h-10;
+ if(y<8)y=Math.max(8,Math.min(innerHeight-h-80,r.bottom+10));
+ peek.style.left=Math.max(12,Math.min(innerWidth-w-12,x))+'px';peek.style.top=y+'px';
+}
+function hidePeek(){peek.hidden=true;peekId=null}
+STOPS.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const s=e.target.closest('.stop');if(s)showPeek(s)});
+STOPS.addEventListener('pointerout',e=>{const s=e.target.closest('.stop');if(s&&!s.contains(e.relatedTarget))hidePeek()});
+STOPS.addEventListener('focusin',e=>{const s=e.target.closest('.stop');if(s)showPeek(s)});
+STOPS.addEventListener('focusout',hidePeek);
+STOPS.addEventListener('pointerdown',hidePeek);
+addEventListener('scroll',hidePeek,{passive:true});
 /* recorrido de Claude */
 const say=$('#say'),hiker=$('#hiker'),done=$('#done');
 function stopWalk(){
@@ -923,7 +968,7 @@ function sayFor(n){
 }
 function walk(){
  if(walking){stopWalk();return}
- closePop();closeMenu();
+ closePop();closeMenu();hidePeek();
  const segs=[...$('#segs').children];if(!segs.length)return;
  const lens=segs.map(p=>p.getTotalLength()),route=$('#route');
  const W={stop:false};walking=W;MAP.classList.add('walking');$('#walk span').textContent='Detener recorrido';
