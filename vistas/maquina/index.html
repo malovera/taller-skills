@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La máquina de la skill</title>
+<meta name="claude:search" content="Visor de skills (archivos SKILL.md) convertido en una máquina de Rube Goldberg en 3D: una canica, que es el pedido, rueda por rampas y atraviesa un artefacto por cada parte de la skill (embudo, engranajes, rueda de colores, dominós, barriles de datos, arco de control con luces, palancas en las decisiones) hasta tocar una campana al final. Se puede pausar, girar la maqueta, tocar cada pieza para leer el texto real y ver su recorrido completo. Juguete mecánico, maqueta, máquina loca.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ea,#16140f);--ink:light-dark(#1b1a17,#f2eee4);--soft:light-dark(#625d53,#b8b1a3);--card:light-dark(#ffffff,#221f19);--line:light-dark(#1b1a17,#e6e0d2);--sh:light-dark(#1b1a17,#000);--acc:#ff6a3d;--code:#1b1a17;--codeink:#f2eee4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Overpass",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pad{padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
+.in{max-width:1400px;margin:auto}
+
+header{padding-block:18px 14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.kick{margin:0 0 2px;font-weight:800;font-size:14px;color:#c2410c}
+h1{margin:0;font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:1.05}
+.sub{margin:6px 0 0;max-width:66ch;color:var(--soft)}
+.sub b{color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:2px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--sh);font-weight:800;font-size:15px;line-height:1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sh)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.go{background:var(--acc);color:#fff;border-color:#1b1a17}
+.btn[hidden]{display:none}
+.sel{position:relative;display:inline-flex}
+.sel select{appearance:none;-webkit-appearance:none;padding:0 46px 0 18px}
+.sel::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+input[type=file]{display:none}
+
+/* escenario 3D */
+#stage{position:relative;height:clamp(460px,calc(100dvh - 150px),860px);border-block:2px solid var(--line);background:radial-gradient(120% 90% at 50% 0%,light-dark(#fffaf0,#2a261e) 0%,light-dark(#efe3c8,#14120e) 70%);overflow:hidden;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:flex;align-items:center;gap:6px;padding:4px 10px 3px 4px;border-radius:999px;background:var(--card);border:2px solid #1b1a17;font-size:13px;font-weight:800;line-height:1.2;white-space:nowrap;max-width:220px;pointer-events:auto;cursor:pointer;box-shadow:2px 2px 0 #1b1a17;transition:opacity .2s,transform .2s}
+.tag i{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;background:var(--c);color:var(--t);font-style:normal;font-size:12px;flex:none}
+.tag span{overflow:hidden;text-overflow:ellipsis}
+.tag.now{background:var(--c);color:var(--t);transform:translate(-50%,-100%) scale(1.12);z-index:3}
+.tag.now i{background:var(--card);color:var(--ink)}
+.tag.far{opacity:.0;pointer-events:none}
+.compact .tag:not(.now){padding:3px}.compact .tag:not(.now) span{display:none}
+
+.hudtop{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.hudtop>*{pointer-events:auto}
+.hudtop .btn{min-height:42px;padding:0 14px;font-size:14px}
+.hudtop .sp{flex:1}
+.btn.sq{width:42px;padding:0;justify-content:center}
+
+#card{position:absolute;left:12px;bottom:56px;width:min(440px,calc(100% - 24px));background:var(--card);border:2px solid #1b1a17;border-radius:16px;box-shadow:5px 5px 0 #1b1a17;padding:14px 16px 12px;transition:transform .35s cubic-bezier(.2,.9,.3,1.25),opacity .25s}
+#card.hide{transform:translateY(20px);opacity:0;pointer-events:none}
+#card .k{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--soft)}
+#card .k i{width:12px;height:12px;border-radius:4px;background:var(--c);border:2px solid #1b1a17}
+#card h2{margin:4px 0 4px;font-size:22px;line-height:1.15;font-weight:800}
+#card p{margin:0;font-size:15px;line-height:1.45}
+#card .dec{margin-top:8px;padding:8px 10px;border-radius:10px;background:light-dark(#fff6d6,#2c2716);border:2px dashed #b45309;font-size:14px}
+#card .dec b{display:block;font-size:12px;color:#b45309}
+#card .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+#card .chips{display:flex;gap:6px;flex-wrap:wrap}
+#card .chips span{font-size:12px;font-weight:800;background:light-dark(#1b1a1712,#ffffff1c);border-radius:999px;padding:3px 9px 1px}
+#card .btn{min-height:38px;font-size:14px;padding:0 14px}
+@media(max-width:620px){#card{bottom:52px;padding:12px 14px 10px}#card h2{font-size:18px}#card p{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+
+#dots{position:absolute;left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:4px;height:30px}
+#dots::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:light-dark(#1b1a1722,#ffffff22);border-radius:4px}
+#dots .fill{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;background:var(--acc);border-radius:4px;width:0}
+#dots button{position:relative;flex:1;height:30px;border:0;background:transparent;padding:0;display:grid;place-items:center}
+#dots button i{width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #1b1a17;transition:transform .2s}
+#dots button:hover i,#dots button.now i{transform:scale(1.5)}
+#dots button.done i{box-shadow:0 0 0 3px light-dark(#fbf6ea,#16140f)}
+#nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:17px}
+#nogl[hidden]{display:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:var(--soft)}
+#load[hidden]{display:none}
+
+.below{padding-block:18px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.legend{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35}
+.legend svg{width:42px;height:42px;flex:none}
+.legend b{display:block;font-size:15px}
+
+/* lector */
+#reader{position:fixed;inset:0;z-index:50;background:#1b1a17bb;display:grid;place-items:center;padding:16px}
+#reader[hidden]{display:none}
+.sheet{width:min(860px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--bg);border:3px solid #1b1a17;border-radius:16px;box-shadow:8px 8px 0 #000}
+.shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--c);color:var(--t);border-bottom:3px solid #1b1a17}
+.shead h2{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.1;font-weight:800}
+.shead p{margin:2px 0 0;font-size:14px;font-weight:700;opacity:.85}
+.shead .x{margin-left:auto}
+.sbody{padding:18px;display:grid;gap:20px}
+.snav{display:flex;justify-content:space-between;gap:10px;padding:0 18px 18px;flex-wrap:wrap}
+.blk h3{margin:0 0 10px;font-size:15px;font-weight:800;color:var(--soft);display:flex;align-items:center;gap:8px}
+.blk h3 i{width:12px;height:12px;border-radius:3px;background:var(--c);border:2px solid #1b1a17}
+.para{margin:0;font-size:17px;max-width:72ch}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.rule{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px 10px;font-size:16px;line-height:1.5;box-shadow:3px 3px 0 var(--sh)}
+.rule ul,.step ul{margin:8px 0 0;padding-left:20px;font-size:15px;color:var(--soft)}
+.rule.dec,.step.dec{background:light-dark(#fff6d6,#2c2716)}
+.ifc{display:block;font-weight:800}
+.thn{display:block;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:2px dashed var(--line)}
+.thn b{font-size:13px;color:#b45309;display:block}
+.steps{list-style:none;margin:0;padding:0;display:grid;counter-reset:s}
+.step{position:relative;padding:0 0 16px 52px;font-size:16px;line-height:1.5;counter-increment:s}
+.step::before{content:counter(s);position:absolute;left:0;top:-2px;width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;border:2px solid #1b1a17}
+.step::after{content:"";position:absolute;left:16px;top:36px;bottom:0;border-left:3px dotted var(--line)}
+.step:last-child::after{display:none}
+.step>div{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px 8px;box-shadow:3px 3px 0 var(--sh)}
+.tw{overflow-x:auto;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;background:var(--c);color:var(--t);padding:10px 12px 8px;font-weight:800}
+td{padding:10px 12px 8px;border-top:1px solid light-dark(#1b1a1722,#ffffff22);vertical-align:top;overflow-wrap:anywhere}
+.codew{position:relative}
+pre{margin:0;background:var(--code);color:var(--codeink);border-radius:12px;padding:16px;font:13.5px/1.55 "Overpass Mono",monospace;overflow-x:auto}
+.codew .btn{position:absolute;right:10px;top:10px;min-height:34px;padding:0 12px;font-size:13px;box-shadow:none}
+code{font:.88em "Overpass Mono",monospace;background:light-dark(#1b1a1714,#ffffff1c);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+
+#paste{position:fixed;inset:0;z-index:55;background:#1b1a17bb;display:grid;place-items:center;padding:16px}
+#paste[hidden]{display:none}
+#paste>div{background:var(--bg);border:3px solid #1b1a17;border-radius:16px;box-shadow:8px 8px 0 #000;width:min(640px,100%);padding:18px;display:grid;gap:12px}
+#paste h2{margin:0;font-size:22px}
+#paste textarea{width:100%;min-height:280px;border:2px solid var(--line);border-radius:10px;padding:12px;background:var(--card);font:14px/1.5 "Overpass Mono",monospace;resize:vertical}
+#paste .row{display:flex;justify-content:flex-end;gap:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:#1b1a17;color:#fff;padding:12px 20px 10px;border-radius:999px;font-weight:800;z-index:60;transition:.3s cubic-bezier(.2,.9,.3,1.3);white-space:nowrap}
+#toast.show{transform:translateX(-50%);opacity:1}
+.drop-on #stage{outline:5px dashed var(--acc);outline-offset:-8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="pad">
+ <div class="in top">
+  <div>
+   <p class="kick" id="kick">AscendIA · La máquina de la skill</p>
+   <h1 id="ttl">La máquina de la skill</h1>
+   <p class="sub" id="sub">Suelta la canica: es el pedido. Cada artefacto por el que pasa es una parte de la skill.</p>
+  </div>
+  <div class="tools">
+   <span class="sel"><select id="ej" class="btn" aria-label="Cargar un ejemplo">
+    <option value="geo">Ejemplo: geovisor 3D (larga)</option>
+    <option value="reu">Ejemplo: resumen de reuniones (corta)</option>
+   </select></span>
+   <button class="btn" id="open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M12 16V4M7 9l5-5 5 5"/></svg>Abrir archivo</button>
+   <button class="btn" id="pastebtn" type="button">Pegar texto</button>
+   <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+  </div>
+ </div>
+</header>
+
+<section id="stage" aria-label="Máquina en 3D de la skill">
+ <div id="load">Armando la máquina…</div>
+ <div id="nogl" hidden>Tu navegador no pudo iniciar el 3D (WebGL). Activa la aceleración por hardware o prueba otro navegador.</div>
+ <div id="tags"></div>
+ <div class="hudtop">
+  <button class="btn go" id="play" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg><span>Soltar la canica</span></button>
+  <button class="btn sq" id="reset" type="button" aria-label="Volver a empezar" title="Volver a empezar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+  <button class="btn" id="speed" type="button">1×</button>
+  <span class="sp"></span>
+  <button class="btn" id="follow" type="button" hidden>Seguir la canica</button>
+  <button class="btn" id="overview" type="button">Ver toda la máquina</button>
+  <button class="btn sq" id="snd" type="button" aria-label="Sonido activado" title="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+ </div>
+ <div id="card" class="hide" aria-live="polite"></div>
+ <div id="dots"><span class="fill" id="dfill"></span></div>
+</section>
+
+<div class="pad"><div class="in below" id="below"></div></div>
+
+<div id="reader" hidden role="dialog" aria-label="Lo que dice la skill en esta pieza"><div class="sheet" id="sheet"></div></div>
+<div id="paste" hidden role="dialog" aria-label="Pegar una skill"><div>
+ <h2>Pega tu SKILL.md</h2>
+ <textarea id="pastetx" spellcheck="false" placeholder="---&#10;name: mi-skill&#10;description: ...&#10;---"></textarea>
+ <div class="row"><button class="btn" id="pcancel" type="button">Cancelar</button><button class="btn go" id="pok" type="button">Armar la máquina</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script type="text/plain" id="geo">---
+name: geovisor-ascendia-3d
+description: Crea geovisores web 3D en un solo archivo HTML con Mapbox GL JS (relieve, edificios, cielo) y la identidad AscendIA, con capas de riesgo y red vial del Perú. Úsala cuando pidan un geovisor, visor web o mapa 3D a partir de GeoJSON, ráster o teselas.
+---
+
+# Skill: Geovisor 3D AscendIA con Mapbox GL JS
+
+Sigue estas instrucciones al pie de la letra. El resultado es **un único archivo HTML completo** (`index.html`), listo para abrir en el navegador o publicar en GitHub Pages.
+
+## 1. Entrada que debes identificar en el pedido
+
+- Token público de Mapbox (empieza con `pk.`). Si no lo dan, deja el marcador `pk.PEGA_AQUI_TU_TOKEN` y muestra en pantalla un aviso claro que explique dónde pegarlo.
+- Zona de estudio (por defecto: departamento de Piura, centro `[-80.0, -5.2]`, zoom 8).
+- URL de cada capa GeoJSON y sus atributos clave (ver la sección 10, Fuentes de datos).
+- Título del visor y fuente oficial de los datos.
+
+Si falta algún dato, asume valores razonables y dilo en una línea antes de entregar. No hagas preguntas.
+
+## 2. Tecnología (obligatoria)
+
+- Mapbox GL JS v3.29.0 desde el CDN oficial:
+  - `https://api.mapbox.com/mapbox-gl-js/v3.29.0/mapbox-gl.css`
+  - `https://api.mapbox.com/mapbox-gl-js/v3.29.0/mapbox-gl.js`
+- Turf.js 7 está permitido solo para cálculos espaciales (longitudes, intersecciones): `https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js`.
+- Ninguna otra librería. Medición, gráficos, buscador y galería se hacen en JavaScript y CSS propios.
+- Fuentes: Google Fonts `Montserrat` (títulos) y `Poppins` (texto).
+- El token va en una constante al inicio del script: `const MAPBOX_TOKEN = 'pk....';`. Nunca uses un token secreto (`sk.`). Recuerda en un comentario que el token debe restringirse por URL en la cuenta de Mapbox.
+- Inicializa el mapa con `preserveDrawingBuffer: true` para que funcione la impresión.
+- Carga los GeoJSON con `fetch()` desde la constante `DATA_BASE_URL` (por defecto `https://malovera.github.io/geovisor-fen/data/`). Muestra un indicador de carga y, si falla, un mensaje claro en pantalla con la URL que falló.
+- Mapbox GL JS necesita WebGL 2. Si el mapa no inicia, muestra: «Tu navegador no tiene WebGL activo: habilita la aceleración por hardware».
+
+## 3. Identidad visual AscendIA
+
+Usa estas variables CSS. Son los colores institucionales del brochure de referencia; si el usuario entrega la paleta oficial de AscendIA, reemplaza los valores y conserva los nombres:
+
+```css
+:root{
+  --asc-dark:#0F4C55;   /* encabezado, textos fuertes */
+  --asc-teal:#3BA6B9;   /* acentos, botones activos */
+  --asc-light:#5BB3C1;  /* bordes, hover */
+  --asc-bg:#F6F7F8;     /* fondo de paneles */
+  --asc-text:#1E2A2F;
+  --radius:12px;
+  --shadow:0 6px 24px rgba(15,76,85,.18);
+}
+```
+
+- Encabezado de 56 px con degradado de `--asc-dark` a `--asc-teal`, título a la izquierda y la etiqueta «AscendIA · GeoportalIA» a la derecha. No uses la marca GTP.
+- Paneles flotantes blancos con `--radius` y `--shadow`, iconos simples en SVG en línea (nada de emojis).
+- Estética limpia y profesional, al estilo de un geovisor institucional: mucho espacio en blanco, tipografía clara y jerarquía evidente.
+
+## 4. Distribución de la pantalla
+
+- **Escritorio:** encabezado arriba; panel lateral izquierdo de 340 px con pestañas **Capas · Leyenda · Estadísticas**; el mapa ocupa el resto.
+- **Móvil (ancho < 768 px):** el panel lateral se convierte en una hoja inferior deslizable (40 % de la altura) con las mismas pestañas; los controles del mapa se reubican para no taparse. Este modo es obligatorio porque el visor se graba en vertical.
+
+## 5. Mapas base con miniaturas
+
+Galería en la esquina inferior derecha: un botón con la miniatura del mapa base activo que, al pulsarlo, despliega las cinco opciones como tarjetas de 72 × 72 px con imagen y nombre. La activa lleva borde `--asc-teal`.
+
+| Nombre | Estilo | Miniatura (Static Images API) |
+| --- | --- | --- |
+| Standard 3D (predeterminado) | `mapbox://styles/mapbox/standard` | `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/-80.63,-5.19,7,0/72x72@2x?access_token=${MAPBOX_TOKEN}` |
+| Satélite 3D | `mapbox://styles/mapbox/standard-satellite` | `.../mapbox/satellite-streets-v12/static/...` |
+| Claro | `mapbox://styles/mapbox/light-v11` | `.../mapbox/light-v11/static/...` |
+| Oscuro | `mapbox://styles/mapbox/dark-v11` | `.../mapbox/dark-v11/static/...` |
+| Exterior (relieve) | `mapbox://styles/mapbox/outdoors-v12` | `.../mapbox/outdoors-v12/static/...` |
+
+Reglas:
+- Cambia de mapa base con `map.setStyle(url)`. `setStyle` borra fuentes, capas y terreno propios: vuelve a añadirlos en el evento `style.load` con una sola función `agregarTodo()`, conservando visibilidad y opacidad elegidas.
+- En los estilos Standard y Standard Satellite, añade las capas temáticas con `slot: 'middle'` (polígonos) y `slot: 'top'` (líneas y puntos) para que queden bien ordenadas respecto a etiquetas y edificios.
+- Configuración del estilo Standard: `map.setConfigProperty('basemap', 'theme', 'monochrome')` para que resalten los colores de riesgo, y un selector de iluminación con `setConfigProperty('basemap', 'lightPreset', 'day' | 'dusk' | 'dawn' | 'night')`.
+
+## 6. Modo 3D
+
+- Fuente de relieve: `{ type: 'raster-dem', url: 'mapbox://mapbox.mapbox-terrain-dem-v1', tileSize: 512, maxzoom: 14 }` con id `mapbox-dem`.
+- Activa el terreno: `map.setTerrain({ source: 'mapbox-dem', exaggeration: 1.5 })`.
+- Vista inicial: `pitch: 60`, `bearing: 80` (de la costa hacia la sierra), `maxPitch: 85`.
+- Cielo y niebla: `map.setFog({ range: [0.8, 8], color: '#f3f6f7', 'horizon-blend': 0.1 })`.
+- Botón «2D / 3D» en el panel: en 2D, `setTerrain(null)` y `easeTo({ pitch: 0, bearing: 0 })`; en 3D, restaura terreno, pitch y bearing.
+- Deslizador de exageración vertical de 1 a 3 (vuelve a llamar a `setTerrain`).
+- Edificios 3D: interruptor con `setConfigProperty('basemap', 'show3dObjects', true | false)` en los estilos Standard; en los estilos clásicos, una capa `fill-extrusion` sobre la capa `building` de la fuente `composite`.
+- Altitud bajo el cursor en la barra inferior: `map.queryTerrainElevation(lngLat)` dividido entre la exageración activa, porque el valor devuelto ya viene multiplicado por ella.
+- `NavigationControl` con `visualizePitch: true`.
+- Las líneas y polígonos GeoJSON se pliegan solos sobre el terreno; no les añadas altura.
+
+## 7. Capas temáticas
+
+### Tramos viales (líneas)
+- Archivo por defecto: `tramos_fen_piura.geojson` con campos `clase` (Crítico, Alto, Vigilancia, Sin afectación prevista), `km`, `via`, `codigo_ruta`. Si el archivo trae los campos originales del MTC, úsalos: `CCODRUTA_4` (código de ruta), `DLONGITU_6` (km), `DSUPERFI_7` (1 pavimentado, 2 afirmado, 3 sin afirmar, 4 trocha), `CESTADOD_3` (Buena, Regular, Mala), `CTOPOGRAFI`.
+- Estilo: una capa de borde blanco de 7 px debajo y la línea de 4 px encima, coloreada con `match` sobre `clase`: Crítico `#A50F15`, Alto `#FB6A4A`, Vigilancia `#FCAE91`, sin afectación `#9AA5AB`.
+- Al pasar el cursor, engrosa la línea a 6 px con `feature-state` y muestra el código de ruta en un tooltip.
+- Al hacer clic, abre una **ficha** (`mapboxgl.Popup`) con encabezado del color de la clase, vía, código de ruta, km, superficie y estado, y un botón «Acercar» que haga `fitBounds` al tramo.
+
+### Riesgo por distritos (polígonos)
+- Si la capa tiene varios atributos de nivel (por ejemplo riesgo por inundación y por movimientos en masa), crea un **selector de tema** que cambie la simbología con `setPaintProperty`, sin volver a descargar el archivo.
+- Paleta: Bajo `#FEE5D9`, Medio `#FCAE91`, Alto `#FB6A4A`, Muy Alto `#A50F15`; borde blanco de 0.4 px; opacidad de relleno 0.55 (más baja que en 2D para que se lea el relieve).
+- Ficha al hacer clic con distrito, provincia, departamento, niveles como etiquetas de color, población total y expuesta con `toLocaleString('es-PE')`.
+
+### Puntos críticos (opcional)
+- Círculos de 5 px en `--asc-dark` con borde blanco, encima de todo; ficha con el nombre del río o la quebrada y la descripción.
+
+### Anomalía de temperatura del mar (ráster temporal)
+- Fuente ráster: `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`, `tileSize: 256`, `maxzoom: 7`.
+- Selector de fecha (`<input type="date">`): valor inicial y máximo = hoy menos 2 días (UTC), mínimo = 30 días antes. Al cambiar, actualiza con `map.getSource('sst').setTiles([nuevaUrl])`.
+- Leyenda de gradiente azul → blanco → rojo con «Más frío», «Normal», «Más cálido» y la nota «Anomalía respecto al promedio (NASA GHRSST MUR)».
+- Va debajo de los polígonos (`slot: 'bottom'` en Standard).
+
+### Panel Capas
+Cada capa con interruptor de visibilidad, deslizador de opacidad (0–100 %) y contador de capas activas.
+
+## 8. Herramientas obligatorias
+
+1. **Buscador** con autocompletado sobre distritos y códigos de ruta (mínimo 2 letras, sin distinguir tildes ni mayúsculas, máximo 8 sugerencias). Al elegir: `fitBounds` al elemento y abrir su ficha.
+2. **Ir a coordenadas**: campo «lat, lon» que centra el mapa y coloca un `Marker`.
+3. **Coordenadas y altitud en vivo** del cursor (4 decimales) en la barra inferior.
+4. **Escala** métrica (`ScaleControl` con `unit: 'metric'`).
+5. **Medición** de distancia: clic para añadir vértices, doble clic para terminar, total en km con Turf o fórmula de Haversine; botón para limpiar.
+6. **Vista inicial** (botón casa) que vuelve a la zona de estudio con la vista 3D inicial.
+7. **Pantalla completa** con `FullscreenControl`.
+8. **Imprimir** con `window.print()` y CSS `@media print` que oculte paneles y deje mapa, título, leyenda y fuente.
+
+## 9. Pestaña Estadísticas
+
+- Tarjetas con km totales por clase de tramo y número de tramos críticos.
+- Gráfico de barras horizontales hecho con `div` y CSS (sin librerías), una barra por clase con su color y su valor en km.
+- Top 10 de tramos críticos por longitud; cada fila es clicable y hace zoom.
+- Si hay capa de distritos: número de distritos por nivel del tema activo y suma de población expuesta en Alto y Muy Alto. Todo se recalcula al cambiar de tema.
+
+## 10. Fuentes de datos (dónde obtenerlas)
+
+El geovisor carga archivos GeoJSON ya preparados desde `DATA_BASE_URL`. Los servicios oficiales del Perú no permiten que otra página los consulte en vivo (bloqueo CORS): se descargan una vez y se publican en GitHub Pages.
+
+| Capa | Fuente y URL | Notas |
+| --- | --- | --- |
+| Red vial nacional | MTC publicada por INGEMMET (GEOCATMIN, capa 23): `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_OTRAS_FUENTES/MapServer/23/query?where=UPPER(CDEPARTAME)%3D'PIURA'&outFields=CCODRUTA_4,DKMINICIO,DKMFINAL,DLONGITU_6,DSUPERFI_7,CESTADOD_3,CTOPOGRAFI&outSR=4326&f=geojson` | Corte al 31 de diciembre de 2014; 192 tramos en Piura. Cambia `PIURA` por otro departamento |
+| Red vial departamental | Misma URL con capa 24 (filtra por recuadro: `geometry=-81.4,-6.4,-79.1,-4.0&geometryType=esriGeometryEnvelope&inSR=4326`) | 145 tramos en el recuadro de Piura |
+| Red vial vecinal | Misma URL con capa 22 | Más de 1000 tramos por departamento: descargar por recuadros más pequeños o usar OpenStreetMap |
+| Puentes | Misma URL con capa 26 | Puntos |
+| Catálogo del servicio | `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_OTRAS_FUENTES/MapServer` | Lista de capas disponibles |
+| Red vial oficial actualizada (shapefile) | MTC: `https://portal.mtc.gob.pe/estadisticas/descarga.html` y `https://portal.mtc.gob.pe/transportes/caminos/normas_carreteras/informacion_espacial.html` | Puede no responder fuera del Perú |
+| Red vial OpenStreetMap | Geofabrik: `https://download.geofabrik.de/south-america/peru.html` (`peru-latest-free.shp.zip`) | Actualizada a diario; filtrar por `fclass` (trunk, primary, secondary) |
+| Escenario de riesgo FEN 2026-2027 | CENEPRED, SIGRID: `https://sigrid.cenepred.gob.pe` | Descarga con sesión iniciada; si solo hay PDF, digitalizar distritos en riesgo alto y muy alto |
+| Puntos críticos en ríos y quebradas | ANA: `https://geosnirh.ana.gob.pe/server/rest/services/ONRH/Puntos_Criticos_2016_2024_STD_PC/MapServer/0` (consulta `.../query?where=1%3D1&outFields=*&outSR=4326&f=geojson`) | Puede no responder fuera del Perú |
+| Anomalía de temperatura del mar | NASA GIBS (URL de la sección 7) | Teselas en vivo, sin descarga |
+| Relieve | `mapbox://mapbox.mapbox-terrain-dem-v1` | Incluido en el token de Mapbox |
+| Estado del FEN | ENFEN: `https://www.gob.pe/institucion/senamhi/colecciones/1308-comunicados-enfen` | Para el texto de contexto, no como capa |
+
+Criterio por defecto para clasificar tramos (se calcula antes, en QGIS): **Crítico** = tramo en zona de riesgo Alto o Muy Alto de CENEPRED y que cruza un cauce o quebrada; **Alto** = solo la zona de riesgo; **Vigilancia** = solo el cruce con un cauce. Superficie sin pavimentar, estado Malo y topografía montañosa son criterios secundarios dentro de cada clase.
+
+## 11. Fuentes y créditos
+
+Barra inferior fija con: fuente de cada capa (por ejemplo «MTC / INGEMMET · CENEPRED · ANA · NASA GIBS»), fecha de consulta y «Elaborado con IA · Curso GeoportalIA – AscendIA». La atribución de Mapbox y OpenStreetMap la muestra el propio mapa: no la ocultes.
+
+## 12. Calidad del código
+
+- Un solo archivo: HTML + `<style>` + `<script>`. Nada de archivos propios externos (salvo los GeoJSON de `DATA_BASE_URL`) ni marcadores como «agrega aquí».
+- Código ordenado en funciones con comentarios breves en español. Extensión objetivo: 600 a 900 líneas.
+- Debe funcionar al abrirse en el navegador y no mostrar errores en la consola.
+
+## 13. Verificación antes de entregar
+
+Revisa que: (a) la versión de Mapbox GL JS y todas las URL estén escritas exactamente como arriba; (b) el token esté en una sola constante y haya aviso si falta; (c) `agregarTodo()` vuelva a poner terreno y capas tras cada `setStyle`; (d) el botón 2D/3D, la exageración, el selector de tema, la fecha, el buscador, la medición y las estadísticas estén conectados a funciones reales; (e) la vista móvil no tape el mapa.
+
+## 14. Formato de la respuesta
+
+- **Si trabajas como agente con acceso a archivos** (DeepSeek Harness, Claude Code u otro): escribe o edita `index.html` en la carpeta del proyecto y responde con tres líneas como máximo: qué asumiste, cómo abrirlo y qué herramientas incluye.
+- **Si trabajas en un chat sin archivos:** escribe el HTML completo en un solo bloque ```html. Si la respuesta se corta por longitud, detente al final de una función completa; cuando el usuario escriba «continúa», sigue exactamente desde esa línea sin repetir lo anterior.
+</script>
+<script type="text/plain" id="reu">---
+name: resumen-de-reuniones
+description: Resume notas o transcripciones de reuniones en acuerdos, tareas y responsables. Úsala cuando el usuario pegue notas de una reunión o pida el resumen de una llamada.
+---
+
+# Resumen de reuniones
+
+## Antes de empezar
+1. Lee todas las notas o la transcripción completa.
+2. Si faltan los nombres de los asistentes, entonces pregunta quién estuvo en la reunión.
+
+## Armar el resumen
+1. Escribe en dos líneas de qué trató la reunión.
+2. Lista los acuerdos tomados, uno por línea.
+3. Crea una tabla de tareas con responsable y fecha.
+4. Si una tarea no tiene fecha, entonces márcala como "sin fecha" en lugar de inventarla.
+
+## Entregar
+1. Muestra el resumen en el chat.
+2. Si el usuario lo pide por correo, entonces redacta el correo con el resumen al final.
+
+Mantén un tono neutro y no agregues opiniones.
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const mdi=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'$1').replace(/`|\*\*/g,'');
+const plainT=t=>String(t||'').replace(/`([^`]+)`/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[`*]/g,'');
+const DEC=/^(?:\*\*)?(si|sí|cuando|en caso de que|if|when)\s+(.+?)(?:\*\*)?(?:,\s*(?:entonces\s+|then\s+)?|:\s+|\s*(?:→|->)\s*|\s+then\s+|\s+entonces\s+)(.+)$/i;
+const LI=/^(\s*)(\d+[.)]|[-*+])\s+(.*)$/;
+
+/* categorías por función */
+const CATS=[
+ {k:'calidad',re:/calidad|verific|revis|prueba|test|control|errores/i,c:'#7b4fd6',t:'#ffffff',l:'Cómo se revisa'},
+ {k:'entrada',re:/entrada|input|pedido|requisit|necesit|antes de|contexto/i,c:'#0f8b8d',t:'#ffffff',l:'Qué necesita'},
+ {k:'entrega',re:/formato|respuesta|entreg|salida|resultado|output/i,c:'#1b1d22',t:'#ffffff',l:'Qué entrega'},
+ {k:'datos',re:/fuente|dato|crédit|credit|referenc|bibliogr/i,c:'#f2c14e',t:'#1b1d22',l:'De dónde salen los datos'},
+ {k:'diseno',re:/identidad|visual|diseñ|estilo|color|distribuci|pantalla|interfaz|tipograf|marca/i,c:'#e0457b',t:'#ffffff',l:'Cómo se ve'},
+ {k:'tecno',re:/tecnolog|librer|stack|dependen|instal|versi|entorno/i,c:'#4757d6',t:'#ffffff',l:'Con qué se construye'},
+ {k:'func',re:/herramient|capa|modo|funci|pestaña|estadíst|mapa|caracter|paso|proceso|armar|flujo|tarea/i,c:'#ff7a1a',t:'#1b1d22',l:'Qué debe hacer'},
+ {k:'gen',re:/.*/,c:'#5b6b7a',t:'#ffffff',l:'Indicaciones'}];
+const catOf=t=>CATS.find(c=>c.re.test(t));
+
+function unq(v){if(/^".*"$/.test(v))return v.slice(1,-1).replace(/\\"/g,'"');if(/^'.*'$/.test(v))return v.slice(1,-1);return v}
+function parse(md){
+ md=String(md||'').replace(/\r\n?/g,'\n');
+ const fm={name:'',description:''};let body=md;
+ const m=md.match(/^\s*---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
+ if(m){body=md.slice(m[0].length);let key=null;
+  for(const l of m[1].split('\n')){const k=l.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+   if(k){key=k[1];if(key in fm){let v=k[2].trim();if(/^[>|][-+]?$/.test(v))v='';fm[key]=unq(v)}}
+   else if(key in fm&&l.trim())fm[key]=(fm[key]?fm[key]+' ':'')+l.trim()}}
+ const root={level:1,title:'',blocks:[],kids:[]};const stack=[root];let title='';
+ const L=body.split('\n');let i=0;const cur=()=>stack[stack.length-1];
+ while(i<L.length){
+  const l=L[i];
+  if(/^\s*```/.test(l)){const lang=l.trim().slice(3).trim();const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;cur().blocks.push({t:'code',lang,text:b.join('\n')});continue}
+  const h=l.match(/^(#{1,6})\s+(.*)$/);
+  if(h){const lv=h[1].length,t=h[2].trim();
+   if(lv===1&&!title&&!root.kids.length){title=t;i++;continue}
+   const node={level:Math.max(2,lv),title:t,blocks:[],kids:[]};
+   while(stack.length>1&&cur().level>=node.level)stack.pop();
+   cur().kids.push(node);stack.push(node);i++;continue}
+  if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+   const cells=rows.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+   cur().blocks.push({t:'table',head:cells[0]||[],rows:cells.slice(1)});continue}
+  if(LI.test(l)){const items=[];let base=null,ord=null;
+   while(i<L.length){const x=L[i];const mm=x.match(LI);
+    if(mm){const ind=mm[1].length;if(base===null){base=ind;ord=/\d/.test(mm[2])}
+     const it={text:mm[3].trim(),sub:[]};
+     if(ind>base&&items.length)items[items.length-1].sub.push(it.text);else items.push(it);i++;continue}
+    if(x.trim()&&/^\s{2,}\S/.test(x)&&items.length){const last=items[items.length-1];if(last.sub.length)last.sub[last.sub.length-1]+=' '+x.trim();else last.text+=' '+x.trim();i++;continue}
+    if(!x.trim()&&i+1<L.length&&LI.test(L[i+1])&&L[i+1].match(LI)[1].length>=base){i++;continue}
+    break}
+   cur().blocks.push({t:'list',ord,items});continue}
+  if(!l.trim()){i++;continue}
+  const b=[l.trim()];i++;
+  while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*```|\s*\|)/.test(L[i])&&!LI.test(L[i]))b.push(L[i++].trim());
+  cur().blocks.push({t:'p',text:b.join(' ')});
+ }
+ if(root.blocks.length){root.kids.unshift({level:2,title:'Introducción',blocks:root.blocks,kids:[],intro:true});root.blocks=[]}
+ const deco=(n,par)=>{const c=catOf(plainT(n.title).replace(/^\d+[.)]\s*/,''));n.cat=c.k==='gen'&&par?par:c;n.kids.forEach(k=>deco(k,n.cat))};
+ root.kids.forEach(k=>deco(k,null));
+ return{fm,title,root};
+}
+function textOf(n){let s=n.title+' ';for(const b of n.blocks){if(b.t==='p')s+=b.text+' ';else if(b.t==='list')b.items.forEach(it=>s+=it.text+' '+it.sub.join(' ')+' ');else if(b.t==='table')[b.head,...b.rows].forEach(r=>s+=r.join(' ')+' ');else s+=b.text+' '}n.kids.forEach(k=>s+=textOf(k));return s}
+function counts(n){const c={step:0,rule:0,dec:0,table:0,code:0};
+ const walk=x=>{for(const b of x.blocks){if(b.t==='list')b.items.forEach(it=>{if(DEC.test(plainT(it.text)))c.dec++;else if(b.ord)c.step++;else c.rule++});else if(b.t==='p'){if(DEC.test(plainT(b.text)))c.dec++;else c.rule++}else if(b.t==='table')c.table++;else c.code++}x.kids.forEach(walk)};walk(n);return c}
+function oneLine(n){
+ if(n.plain)return n.plain;
+ const cands=[];const col=x=>{for(const b of x.blocks){if(b.t==='p')cands.push(b.text);else if(b.t==='list')b.items.forEach(it=>cands.push(it.text))}x.kids.forEach(col)};col(n);
+ const ok=cands.map(c=>plainT(c).replace(/\s+/g,' ').trim()).filter(c=>c.length>24&&!/:$/.test(c)&&!/[{}<>]/.test(c.slice(0,40)));
+ let t=ok[0]||plainT(cands[0]||'').trim();const s=t.match(/^.{24,}?\.(\s|$)/);if(s)t=s[0].trim();
+ return t.length>120?t.slice(0,117).replace(/\s\S*$/,'')+'…':t;
+}
+const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+const chips=c=>[c.step&&pl(c.step,'paso','pasos'),c.rule&&pl(c.rule,'regla','reglas'),c.dec&&pl(c.dec,'decisión','decisiones'),c.table&&`${c.table} ${c.table>1?'tablas':'tabla'}`,c.code&&`${c.code} código`].filter(Boolean);
+
+
+function blocksHTML(blocks){
+ let h='',d=0;
+ for(const b of blocks){
+  if(b.t==='p'){const m=plainT(b.text).match(DEC);h+=m?`<div class="blk"><div class="rule dec" style="--d:0ms">${decHTML(b.text)}</div></div>`:`<p class="para blk">${mdi(b.text)}</p>`}
+  else if(b.t==='list'&&b.ord){h+=`<div class="blk"><h3><i></i>Pasos en orden</h3><ol class="steps">${b.items.map((it,k)=>`<li class="step${DEC.test(plainT(it.text))?' dec':''}" style="--d:${Math.min(k,12)*50}ms"><div>${DEC.test(plainT(it.text))?decHTML(it.text):mdi(it.text)}${it.sub.length?`<ul>${it.sub.map(s=>`<li>${mdi(s)}</li>`).join('')}</ul>`:''}</div></li>`).join('')}</ol></div>`}
+  else if(b.t==='list'){h+=`<div class="blk"><h3><i></i>${b.items.length} ${b.items.length>1?'reglas o detalles':'regla o detalle'} (sin orden)</h3><div class="rules">${b.items.map((it,k)=>`<div class="rule${DEC.test(plainT(it.text))?' dec':''}" style="--d:${Math.min(k,12)*40}ms">${DEC.test(plainT(it.text))?decHTML(it.text):mdi(it.text)}${it.sub.length?`<ul>${it.sub.map(s=>`<li>${mdi(s)}</li>`).join('')}</ul>`:''}</div>`).join('')}</div></div>`}
+  else if(b.t==='table'){h+=`<div class="blk"><h3><i></i>Tabla</h3><div class="tw"><table><thead><tr>${b.head.map(c=>`<th>${mdi(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r=>`<tr>${b.head.map((_,j)=>`<td>${mdi(r[j]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+  else{h+=`<div class="blk"><h3><i></i>Bloque de código${b.lang?' · '+esc(b.lang):''}</h3><div class="codew"><pre>${esc(b.text)}</pre><button class="btn cp" type="button">Copiar</button></div></div>`}
+ }
+ return h;
+}
+function decHTML(t){const m=plainT(t).match(DEC);const raw=String(t);const parts=raw.split(/,\s*(?:entonces|then)\s+|\s+entonces\s+/i);
+ const cond=parts.length>1?parts[0].replace(/^(?:\*\*)?(si|sí|cuando|en caso de que|if|when)\s+/i,''):m[2],thn=parts.length>1?parts.slice(1).join(', '):m[3];
+ return `<span class="ifc">¿${mdi(cond)}?</span><span class="thn"><b>Si es así</b>${mdi(thn)}</span>`}
+
+
+
+/* ---------- qué artefacto le toca a cada parte ---------- */
+const PIECE={entrada:{n:'Embudo',d:'Lo que la skill necesita para empezar'},tecno:{n:'Engranajes',d:'Con qué herramientas se construye'},diseno:{n:'Rueda de colores',d:'Cómo debe verse el resultado'},func:{n:'Dominós',d:'Lo que debe hacer, una cosa tras otra'},datos:{n:'Barriles',d:'De dónde salen los datos'},calidad:{n:'Arco de control',d:'Lo que se revisa antes de entregar'},entrega:{n:'Rampa de salida',d:'Cómo entrega el resultado'},gen:{n:'Rebotadores',d:'Indicaciones generales'}};
+function firstDec(n){
+ const all=[];const walk=x=>{x.blocks.forEach(b=>{if(b.t==='list')b.items.forEach(it=>all.push(it.text));else if(b.t==='p')all.push(b.text)});x.kids.forEach(walk)};walk(n);
+ for(const t of all){const m=plainT(t).match(DEC);if(m)return{c:m[2],t:m[3]}}return null;
+}
+
+/* ---------- estado ---------- */
+let D=null,curMd='',ST=[],seen=new Set();
+const stage=$('#stage'),tags=$('#tags');
+function key(md){let h=0;for(let i=0;i<md.length;i++)h=(h*31+md.charCodeAt(i))|0;return 'maq-'+h}
+
+/* ---------- 3D ---------- */
+let renderer,scene,camera,controls,curve,marble,shadowDisc,totalLen=1,stationsG,track,okGL=true;
+const clock=typeof THREE!=='undefined'?new THREE.Clock():null;
+function initGL(){
+ if(typeof THREE==='undefined'){okGL=false;$('#nogl').hidden=false;$('#nogl').textContent='No se pudo cargar la librería 3D. Revisa tu conexión y recarga la página.';$('#load').hidden=true;return}
+ try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){okGL=false;$('#nogl').hidden=false;$('#load').hidden=true;return}
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.outputEncoding=THREE.sRGBEncoding;
+ stage.insertBefore(renderer.domElement,tags);
+ scene=new THREE.Scene();
+ camera=new THREE.PerspectiveCamera(42,1,.1,400);
+ controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.08;controls.maxPolarAngle=Math.PI*.47;controls.minDistance=4;controls.maxDistance=120;
+ controls.addEventListener('start',()=>{follow=false;$('#follow').hidden=!playing&&!marbleMoved()?true:false});
+ scene.add(new THREE.HemisphereLight(0xfff6e6,0x8a7a60,.75));
+ const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(18,34,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ const s=40;Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:120});sun.shadow.bias=-.0006;scene.add(sun);scene.userData.sun=sun;
+ new ResizeObserver(resize).observe(stage);resize();
+ renderer.domElement.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY]});
+ renderer.domElement.addEventListener('pointerup',pick);
+ requestAnimationFrame(loop);
+}
+function resize(){if(!renderer)return;const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.5,metalness:.05,...o});
+function mesh(g,m,cast=true){const x=new THREE.Mesh(g,m);x.castShadow=cast;x.receiveShadow=true;return x}
+
+/* piezas */
+function pFunnel(c,s){const g=new THREE.Group();
+ const cone=mesh(new THREE.CylinderGeometry(1.15*s,.28,1.3*s,28,1,true),M(c,{side:THREE.DoubleSide}));cone.position.y=1.15*s;g.add(cone);
+ const rim=mesh(new THREE.TorusGeometry(1.15*s,.09,10,32),M('#1b1a17'));rim.rotation.x=Math.PI/2;rim.position.y=1.8*s;g.add(rim);
+ const legs=[0,1,2].map(i=>{const l=mesh(new THREE.CylinderGeometry(.07,.07,1.6*s,8),M('#1b1a17'));const a=i*2.1;l.position.set(Math.cos(a)*.9*s,.8*s,Math.sin(a)*.9*s);return l});legs.forEach(l=>g.add(l));
+ return{g,up:(t,a)=>{cone.rotation.y+=.004+(a?.06:0)}}}
+function gear(r,c){const g=new THREE.Group();const body=mesh(new THREE.CylinderGeometry(r,r,.28,28),M(c,{metalness:.35,roughness:.35}));g.add(body);
+ const n=Math.max(8,Math.round(r*9));for(let i=0;i<n;i++){const tth=mesh(new THREE.BoxGeometry(.22,.28,.3),M(c,{metalness:.35,roughness:.35}));const a=i/n*Math.PI*2;tth.position.set(Math.cos(a)*(r+.1),0,Math.sin(a)*(r+.1));tth.rotation.y=-a;g.add(tth)}
+ const hub=mesh(new THREE.CylinderGeometry(r*.3,r*.3,.34,16),M('#1b1a17'));g.add(hub);g.rotation.x=Math.PI/2;return g}
+function pGears(c,s,n){const g=new THREE.Group();const k=Math.min(3,Math.max(2,Math.ceil(n/3)));const gs=[];
+ const R=[.95,.62,.45];let x=-.9*s;for(let i=0;i<k;i++){const r=R[i]*s;const ge=gear(r,i%2?'#f2c14e':c);ge.position.set(x+r,r+.5,-1.1*s);x+=r*2+.12;g.add(ge);gs.push([ge,r]);
+  const post=mesh(new THREE.CylinderGeometry(.08,.08,r+.5,8),M('#1b1a17'));post.position.set(ge.position.x,(r+.5)/2,-1.1*s-.2);g.add(post)}
+ return{g,up:(t,a)=>{gs.forEach(([ge,r],i)=>ge.rotation.y+=(i%2?-1:1)*(.006+(a?.07:0))/r)}}}
+function pWheel(c,s){const g=new THREE.Group();const cols=['#e0457b','#ff6a3d','#f2c14e','#2bb5a8','#4757d6','#7b4fd6'];const disk=new THREE.Group();
+ cols.forEach((cc,i)=>{const seg=mesh(new THREE.CylinderGeometry(1.1*s,1.1*s,.2,10,1,false,i*Math.PI/3,Math.PI/3),M(cc));disk.add(seg)});
+ const cap=mesh(new THREE.CylinderGeometry(.2,.2,.32,16),M('#1b1a17'));disk.add(cap);
+ disk.rotation.x=Math.PI/2;disk.position.set(0,1.3*s+.4,-1.2*s);g.add(disk);
+ const post=mesh(new THREE.BoxGeometry(.18,1.3*s+.4,.18),M('#1b1a17'));post.position.set(0,(1.3*s+.4)/2,-1.35*s);g.add(post);
+ const brush=mesh(new THREE.CylinderGeometry(.06,.06,.9,8),M('#c08a4a'));brush.position.set(.9*s,.9,.0);brush.rotation.z=.5;g.add(brush);
+ return{g,up:(t,a)=>{disk.rotation.y+=.008+(a?.09:0)}}}
+function pDominos(c,s,n){const g=new THREE.Group();const k=Math.min(11,Math.max(4,n));const ds=[];const span=2.8*s,gap=span/(k-1);
+ for(let i=0;i<k;i++){const piv=new THREE.Group();piv.position.set(-span/2+i*gap,0,-.9);const d=mesh(new THREE.BoxGeometry(.16,1*s,.55),M(i%2?c:'#fffaf0'));d.position.y=.5*s;piv.add(d);
+  const dot=mesh(new THREE.BoxGeometry(.17,.12,.12),M('#1b1a17'),false);dot.position.y=.75*s;piv.add(dot);g.add(piv);ds.push(piv)}
+ return{g,ds,up:(t,a,el)=>{ds.forEach((p,i)=>{const t0=i*.09;const f=el==null?0:Math.min(1,Math.max(0,(el-t0)/.18));p.rotation.z=-f*1.15})}}}
+function pBarrels(c,s,n){const g=new THREE.Group();const k=Math.min(4,Math.max(2,Math.ceil(n/3)));const bs=[];
+ for(let i=0;i<k;i++){const b=new THREE.Group();const body=mesh(new THREE.CylinderGeometry(.42*s,.42*s,1*s,20),M(c));body.position.y=.5*s;b.add(body);
+  [.2,.8].forEach(y=>{const band=mesh(new THREE.TorusGeometry(.43*s,.04,8,24),M('#1b1a17'));band.rotation.x=Math.PI/2;band.position.y=y*s;b.add(band)});
+  const lid=mesh(new THREE.CylinderGeometry(.44*s,.44*s,.08,20),M('#1b1a17'));lid.position.y=1.02*s;b.add(lid);b.userData.lid=lid;
+  b.position.set(-1.1*s+i*.95*s,0,-1.15*s-(i%2)*.4);g.add(b);bs.push(b)}
+ return{g,up:(t,a,el)=>{bs.forEach((b,i)=>{b.position.y=a?Math.abs(Math.sin(t*6+i))*.25:0;b.userData.lid.rotation.x=a?-.6:0})}}}
+function pGate(c,s){const g=new THREE.Group();const h=2*s;
+ [-1,1].forEach(z=>{const p=mesh(new THREE.BoxGeometry(.22,h,.22),M(c));p.position.set(0,h/2,z*.75);g.add(p)});
+ const top=mesh(new THREE.BoxGeometry(.3,.3,1.9),M(c));top.position.y=h;g.add(top);
+ const lamps=[-.5,0,.5].map(z=>{const l=mesh(new THREE.SphereGeometry(.15,16,12),M('#555',{emissive:'#000'}),false);l.position.set(.2,h+.05,z);g.add(l);return l});
+ return{g,up:(t,a,el)=>{lamps.forEach((l,i)=>{const on=el!=null&&el>i*.35;l.material.color.set(on?'#22c55e':'#59544a');l.material.emissive.set(on?'#16a34a':'#000')})}}}
+function pBumpers(c,s){const g=new THREE.Group();const bs=[[-.8,-1],[.6,-1.3],[0,-.8]].map(([x,z])=>{const b=mesh(new THREE.CylinderGeometry(.32*s,.38*s,.5,18),M(c,{emissive:'#000'}));b.position.set(x*s,.25,z*s);g.add(b);
+ const r=mesh(new THREE.TorusGeometry(.36*s,.06,8,20),M('#fff'));r.rotation.x=Math.PI/2;r.position.set(x*s,.5,z*s);g.add(r);return b});
+ return{g,up:(t,a)=>{bs.forEach((b,i)=>{b.material.emissive.set(a&&Math.sin(t*14+i*2)>0?'#ffb347':'#000')})}}}
+function pBell(s){const g=new THREE.Group();
+ const post=mesh(new THREE.BoxGeometry(.2,3,.2),M('#1b1a17'));post.position.set(0,1.5,-1.3);g.add(post);
+ const arm=mesh(new THREE.BoxGeometry(.2,.2,1.4),M('#1b1a17'));arm.position.set(0,3,-.7);g.add(arm);
+ const piv=new THREE.Group();piv.position.set(0,2.95,-.1);g.add(piv);
+ const pts=[[0,0],[.18,0],[.25,-.15],[.35,-.55],[.55,-.95],[.62,-1.05],[0,-1.05]].map(([x,y])=>new THREE.Vector2(x,y));
+ const bell=mesh(new THREE.LatheGeometry(pts,32),M('#f2c14e',{metalness:.7,roughness:.25,side:THREE.DoubleSide}));piv.add(bell);
+ const cl=mesh(new THREE.SphereGeometry(.12,12,10),M('#1b1a17'));cl.position.y=-1;piv.add(cl);
+ const box=mesh(new THREE.BoxGeometry(.9,.7,.9),M('#ff6a3d'));box.position.set(1.4,.35,.9);g.add(box);
+ const rib=mesh(new THREE.BoxGeometry(.92,.72,.16),M('#f2c14e'));rib.position.copy(box.position);g.add(rib);
+ const rib2=mesh(new THREE.BoxGeometry(.16,.72,.92),M('#f2c14e'));rib2.position.copy(box.position);g.add(rib2);
+ return{g,up:(t,a,el)=>{piv.rotation.x=el!=null?Math.sin(el*12)*.5*Math.exp(-el*1.1):Math.sin(t*1.2)*.03}}}
+function pLever(){const g=new THREE.Group();
+ const base=mesh(new THREE.CylinderGeometry(0,.35,.5,3),M('#1b1a17'));base.position.set(0,.25,1.15);g.add(base);
+ const plank=new THREE.Group();plank.position.set(0,.55,1.15);g.add(plank);
+ plank.add(mesh(new THREE.BoxGeometry(1.8,.1,.3),M('#c08a4a')));
+ const side=new THREE.Group();side.position.set(.6,0,2.2);g.add(side);
+ const pole=mesh(new THREE.CylinderGeometry(.05,.05,1.4,8),M('#1b1a17'));pole.position.y=.7;side.add(pole);
+ const flag=mesh(new THREE.BoxGeometry(.04,.4,.6),M('#f2c14e'));flag.position.set(0,1.2,.3);side.add(flag);
+ const chute=mesh(new THREE.BoxGeometry(.5,.08,1.2),M('#b45309'));chute.position.set(-.3,.15,1.9);chute.rotation.x=-.25;g.add(chute);
+ return{g,up:(t,a,el)=>{plank.rotation.x=0;plank.rotation.z=el!=null?Math.min(1,el*3)*.35:-.35}}}
+
+/* construir la máquina */
+let stations=[],playing=false,follow=true,u=0,speed=1,pauseLeft=0,cur=-1,lastActive=-1,activeAt=0,downAt=null,ended=false,gameT=0;
+const marbleMoved=()=>u>0.0001;
+function buildMachine(){
+ if(!okGL)return;
+ if(stationsG){scene.remove(stationsG);stationsG.traverse(o=>{o.geometry&&o.geometry.dispose()})}
+ stationsG=new THREE.Group();scene.add(stationsG);
+ const n=ST.length,cols=stage.clientWidth<620?2:4,sx=7.2,sz=7.4;
+ const rows=Math.ceil(n/cols),H0=Math.max(4,n*.42+1.5);
+ ST.forEach((s,i)=>{const r=Math.floor(i/cols),cI=i%cols,c=r%2?cols-1-cI:cI;s.pos=new THREE.Vector3((c-(cols-1)/2)*sx,H0-i*.42,(r-(rows-1)/2)*sz);s.row=r;s.dir=r%2?-1:1});
+ // recorrido
+ const pts=[];ST.forEach((s,i)=>{const d=s.dir;pts.push(s.pos.clone().add(new THREE.Vector3(-1.6*d,.08,0)),s.pos.clone(),s.pos.clone().add(new THREE.Vector3(1.6*d,-.08,0)));
+  const nx=ST[i+1];if(nx&&nx.row!==s.row){const ex=s.pos.x+d*3.9;pts.push(new THREE.Vector3(ex,s.pos.y-.18,s.pos.z+sz*.18),new THREE.Vector3(ex,s.pos.y-.32,s.pos.z+sz*.82))}});
+ curve=new THREE.CatmullRomCurve3(pts,false,'centripetal',.5);totalLen=curve.getLength();
+ // u de cada estación
+ const N=1400,sp=curve.getSpacedPoints(N);ST.forEach(s=>{let b=0,bd=1e9;sp.forEach((p,k)=>{const d=p.distanceToSquared(s.pos);if(d<bd){bd=d;b=k}});s.u=b/N});
+ // rieles
+ const railM=M('#2b2722',{metalness:.5,roughness:.35});const L=Math.max(300,Math.round(totalLen*8));const P=curve.getSpacedPoints(L);
+ const off=k=>P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(L,i+1)];const t=b.clone().sub(a).normalize();const sd=new THREE.Vector3().crossVectors(t,new THREE.Vector3(0,1,0)).normalize();return p.clone().addScaledVector(sd,k)});
+ [-.2,.2].forEach(k=>{const cv=new THREE.CatmullRomCurve3(off(k));stationsG.add(mesh(new THREE.TubeGeometry(cv,L,.055,6,false),railM))});
+ const sleeperM=M('#c08a4a'),postM=M('#3a342b');
+ for(let i=0;i<L;i+=5){const p=P[i],q=P[Math.min(L,i+1)];const sl=mesh(new THREE.BoxGeometry(.12,.06,.56),sleeperM);sl.position.copy(p).add(new THREE.Vector3(0,-.07,0));sl.lookAt(q.x,sl.position.y,q.z);sl.rotateY(Math.PI/2);stationsG.add(sl);
+  if(i%20===0){const h=p.y-.1;if(h>.2){const po=mesh(new THREE.CylinderGeometry(.05,.05,h,6),postM);po.position.set(p.x,h/2,p.z);stationsG.add(po)}}}
+ // suelo
+ const box=new THREE.Box3().setFromPoints(P);const sz2=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+ const ground=mesh(new THREE.BoxGeometry(sz2.x+14,.4,sz2.z+14),M('#efe2c4',{roughness:.9}),false);ground.position.set(ctr.x,-.2,ctr.z);stationsG.add(ground);
+ const grid=new THREE.GridHelper(Math.max(sz2.x,sz2.z)+14,Math.round((Math.max(sz2.x,sz2.z)+14)/1.5),0xd7c59f,0xe3d4b2);grid.position.set(ctr.x,.01,ctr.z);stationsG.add(grid);
+ scene.userData.ctr=ctr;scene.userData.size=sz2;
+ // piezas
+ const ws=ST.map(s=>s.w||0),mx=Math.max(...ws,1),mn=Math.min(...ws.filter(Boolean),mx);
+ ST.forEach((s,i)=>{
+  const sc=s.w?.85+.55*((s.w-mn)/Math.max(1,mx-mn)):1;
+  const ped=mesh(new THREE.BoxGeometry(3.2,s.pos.y-.55,3.4),M(s.kind==='end'?'#e9d6ae':'#e4d3ad',{roughness:.85}));ped.position.set(s.pos.x,(s.pos.y-.55)/2,s.pos.z-.25);stationsG.add(ped);
+  const top=new THREE.Group();top.position.set(s.pos.x,s.pos.y-.55,s.pos.z);if(s.dir<0)top.rotation.y=Math.PI;stationsG.add(top);
+  let pc;const col=s.cat.c;const c=s.node?counts(s.node):{step:0,rule:0,dec:0};const items=c.step+c.rule;
+  if(s.kind==='start')pc=pFunnel('#2bb5a8',1);
+  else if(s.kind==='end')pc=pBell(1);
+  else pc=({entrada:()=>pFunnel(col,sc),tecno:()=>pGears(col,sc,items),diseno:()=>pWheel(col,sc),func:()=>pDominos(col,sc,items),datos:()=>pBarrels(col,sc,items),calidad:()=>pGate(col,sc),entrega:()=>pDominos(col,sc,items),gen:()=>pBumpers(col,sc)}[s.cat.k]||(()=>pBumpers(col,sc)))();
+  if(s.kind==='start'){pc.g.position.set(-1.6,0,0)}
+  top.add(pc.g);s.piece=pc;
+  if(s.dec){const lv=pLever();top.add(lv.g);s.lever=lv}
+  top.traverse(o=>{o.userData.st=i});ped.userData.st=i;
+ });
+ // canica
+ if(!marble){marble=mesh(new THREE.SphereGeometry(.26,32,24),M('#ff6a3d',{metalness:.35,roughness:.18,emissive:'#5a1a00'}));scene.add(marble);
+  shadowDisc=new THREE.Mesh(new THREE.CircleGeometry(.24,20),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.18}));shadowDisc.rotation.x=-Math.PI/2;scene.add(shadowDisc)}
+ placeMarble(0);
+ // etiquetas y puntos
+ tags.innerHTML=ST.map((s,i)=>`<button class="tag" type="button" data-st="${i}" style="--c:${s.cat.c};--t:${s.cat.t}"><i>${i+1}</i><span>${esc(s.title)}</span></button>`).join('');
+ $('#dots').innerHTML='<span class="fill" id="dfill"></span>'+ST.map((s,i)=>`<button type="button" data-st="${i}" style="--c:${s.cat.c}" aria-label="Ir a ${i+1}: ${esc(s.title)}" title="${i+1}. ${esc(s.title)}"><i></i></button>`).join('');
+ const sun=scene.userData.sun;sun.position.set(ctr.x+18,34,ctr.z+14);sun.target.position.copy(ctr);scene.add(sun.target);
+ const S2=Math.max(sz2.x,sz2.z)/2+8;Object.assign(sun.shadow.camera,{left:-S2,right:S2,top:S2,bottom:-S2});sun.shadow.camera.updateProjectionMatrix();
+ overviewCam(true);
+}
+function placeMarble(uu){if(!curve||!marble)return;const p=curve.getPointAt(Math.min(1,Math.max(0,uu)));marble.position.set(p.x,p.y+.25,p.z);shadowDisc.position.set(p.x,.02,p.z);}
+function overviewCam(instant){
+ const c=scene.userData.ctr,s=scene.userData.size,d=Math.max(s.x/Math.min(1.4,camera.aspect),s.z*(camera.aspect<.8?1.5:1))*1.05+10;
+ camTarget={pos:new THREE.Vector3(c.x+d*.35,d*.78,c.z+d*.75),look:c.clone()};follow=false;$('#follow').hidden=!marbleMoved();
+ if(instant){camera.position.copy(camTarget.pos);controls.target.copy(camTarget.look);camTarget=null}
+}
+let camTarget=null;
+
+/* ---------- bucle ---------- */
+function loop(){
+ requestAnimationFrame(loop);
+ const dt=Math.min(.05,clock.getDelta());gameT+=dt;
+ if(playing&&!ended){
+  if(pauseLeft>0){pauseLeft-=dt*speed}
+  else{
+   const prev=u;u=Math.min(1,u+dt*speed*3.2/totalLen);
+   const nx=ST.findIndex((s,i)=>i>lastActive&&s.u<=u+1e-6&&s.u>prev-1e-6);
+   if(nx>=0){arrive(nx);u=ST[nx].u}
+   if(u>=1&&!ended){ended=true}
+  }
+  placeMarble(u);marble.rotation.z-=dt*speed*6;
+ }
+ ST.forEach((s,i)=>{const act=i===lastActive;const el=act?(gameT-activeAt)*(speed>1?1.6:1):null;s.piece&&s.piece.up(gameT,act&&el<2.4,act?el:(i<lastActive&&s.piece.ds?99:null));if(s.lever)s.lever.up(gameT,act,act?el:(i<lastActive?9:null))});
+ if(follow&&marble&&(playing||marbleMoved())){const p=marble.position;const want=new THREE.Vector3(p.x+5.5,p.y+6.5,p.z+9);camera.position.lerp(want,.05);controls.target.lerp(p,.08)}
+ else if(camTarget){camera.position.lerp(camTarget.pos,.06);controls.target.lerp(camTarget.look,.08);if(camera.position.distanceTo(camTarget.pos)<.3)camTarget=null}
+ controls.update();renderer.render(scene,camera);placeTags();
+}
+function placeTags(){
+ const w=stage.clientWidth,h=stage.clientHeight;const v=new THREE.Vector3();tags.classList.toggle('compact',w<620||camera.position.distanceTo(controls.target)>75);
+ tags.querySelectorAll('.tag').forEach(el=>{const s=ST[+el.dataset.st];if(!s||!s.pos)return;v.copy(s.pos);v.y+=2.4;const d=camera.position.distanceTo(v);v.project(camera);
+  const hide=v.z>1||d>170;el.classList.toggle('far',hide);el.style.transform=`translate(${(v.x*.5+.5)*w}px,${(-v.y*.5+.5)*h}px) translate(-50%,-100%)${+el.dataset.st===lastActive?' scale(1.12)':''}`;el.style.zIndex=String(1000-Math.round(d))})}
+
+/* ---------- llegar a una pieza ---------- */
+function arrive(i){
+ lastActive=i;activeAt=gameT;pauseLeft=ST[i].dec?2.6:(ST[i].kind==='end'?0:1.9);
+ seen.add(i);showCard(i);sound(ST[i]);
+ tags.querySelectorAll('.tag').forEach(t=>t.classList.toggle('now',+t.dataset.st===i));
+ $('#dots').querySelectorAll('button').forEach((b,k)=>{b.classList.toggle('now',k===i);b.classList.toggle('done',k<=i)});
+ $('#dfill').style.width=(i/(ST.length-1)*100)+'%';
+ if(ST[i].kind==='end'){ended=true;setTimeout(()=>{playing=false;setPlay();toast('¡Ding! La máquina completó la skill');confetti()},400)}
+}
+function showCard(i){
+ const s=ST[i],c=s.node?chips(counts(s.node)):[];
+ $('#card').style.setProperty('--c',s.cat.c);
+ $('#card').innerHTML=`<div class="k"><i></i>${i+1} de ${ST.length} · ${esc(s.piece_n)} · ${esc(s.cat.l)}</div><h2>${esc(s.title)}</h2><p>${mdi(s.line)}</p>${s.dec?`<div class="dec"><b>Palanca: decisión</b>¿${esc(plainT(s.dec.c))}? Si es así, ${esc(plainT(s.dec.t))}</div>`:''}<div class="row"><span class="chips">${c.map(x=>`<span>${x}</span>`).join('')}</span><button class="btn" type="button" data-read="${i}">Leer lo que dice</button></div>`;
+ $('#card').classList.remove('hide');
+}
+function jump(i){
+ u=ST[i].u;lastActive=i-1;placeMarble(u);ended=false;arrive(i);follow=true;$('#follow').hidden=true;
+}
+
+/* ---------- controles ---------- */
+function setPlay(){$('#play span').textContent=playing?'Pausa':(u>0&&u<1?'Seguir':(ended?'Soltar otra vez':'Soltar la canica'));$('#play svg').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4.5v15l13-7.5z"/>'}
+$('#play').addEventListener('click',()=>{audioInit();if(ended){reset()}playing=!playing;if(playing){follow=true;$('#follow').hidden=true;camTarget=null}setPlay()});
+function reset(){u=0;lastActive=-1;ended=false;pauseLeft=0;placeMarble(0);$('#card').classList.add('hide');tags.querySelectorAll('.tag').forEach(t=>t.classList.remove('now'));$('#dots').querySelectorAll('button').forEach(b=>b.classList.remove('now','done'));$('#dfill').style.width='0'}
+$('#reset').addEventListener('click',()=>{reset();playing=false;setPlay();follow=true});
+$('#speed').addEventListener('click',e=>{speed=speed===1?2:speed===2?.5:1;e.currentTarget.textContent=(speed===.5?'½':speed)+'×'});
+$('#overview').addEventListener('click',()=>overviewCam(false));
+$('#follow').addEventListener('click',()=>{follow=true;$('#follow').hidden=true});
+let mute=false;$('#snd').addEventListener('click',e=>{mute=!mute;$('#wave').style.display=mute?'none':'';e.currentTarget.setAttribute('aria-label',mute?'Sonido apagado':'Sonido activado')});
+function pick(e){
+ if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6)return;
+ const r=renderer.domElement.getBoundingClientRect(),m=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+ const rc=new THREE.Raycaster();rc.setFromCamera(m,camera);const hit=rc.intersectObjects(stationsG.children,true).find(h=>h.object.userData.st!=null);
+ if(hit)focusSt(hit.object.userData.st);
+}
+function focusSt(i){const s=ST[i];showCard(i);camTarget={pos:new THREE.Vector3(s.pos.x+5,s.pos.y+5.5,s.pos.z+8),look:s.pos.clone()};follow=false;$('#follow').hidden=!marbleMoved();
+ tags.querySelectorAll('.tag').forEach(t=>t.classList.toggle('now',+t.dataset.st===i))}
+stage.addEventListener('click',e=>{const t=e.target.closest('.tag');if(t){focusSt(+t.dataset.st);return}const d=e.target.closest('#dots button');if(d){audioInit();jump(+d.dataset.st)}});
+
+/* ---------- sonido (Web Audio, sin archivos) ---------- */
+let AC=null;function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function tone(f,d,type='sine',v=.12,delay=0){if(!AC||mute)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+function sound(s){if(s.kind==='end'){[880,1320,1760].forEach((f,k)=>tone(f,2.2,'sine',.14/(k+1)));return}
+ const k=s.cat.k;if(k==='func'||k==='entrega'){for(let i=0;i<7;i++)tone(700+i*40,.05,'square',.04,i*.09);return}
+ if(k==='calidad'){[660,880,990].forEach((f,i)=>tone(f,.18,'triangle',.08,i*.35));return}
+ if(k==='tecno'){for(let i=0;i<6;i++)tone(220,.04,'sawtooth',.03,i*.07);return}
+ tone(523,.25,'triangle',.08);tone(784,.3,'triangle',.06,.12);if(s.dec)tone(392,.2,'square',.05,.5)}
+function confetti(){if(RM.matches)return;const cols=['#ff6a3d','#2bb5a8','#f2c14e','#e0457b','#4757d6'];const r=stage.getBoundingClientRect();
+ for(let i=0;i<40;i++){const sp=document.createElement('span');sp.style.cssText=`position:fixed;left:${r.left+r.width/2}px;top:${r.top+r.height*.35}px;width:10px;height:10px;background:${cols[i%5]};z-index:70;pointer-events:none;border-radius:2px`;document.body.appendChild(sp);
+  const a=Math.random()*Math.PI*2,d=120+Math.random()*220;sp.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+120}px) rotate(${Math.random()*720}deg)`,opacity:0}],{duration:1200+Math.random()*600,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>sp.remove()}}
+
+/* ---------- lector ---------- */
+let rcur=-1;
+function openReader(i){const s=ST[i];if(!s)return;rcur=i;
+ let body;
+ if(s.kind==='start')body=`<p class="para"><b>Qué hace:</b> ${mdi(D.fm.description||'Esta skill no tiene descripción.')}</p><p class="para">El embudo es la descripción: Claude la lee para decidir si suelta la canica por esta máquina. Si no dice cuándo usarla, la canica nunca entra.</p>`;
+ else if(s.kind==='end'){const c=counts(D.root);body=`<p class="para">La canica pasó por ${ST.length-2} artefactos: ${pl(c.step,'paso en orden','pasos en orden')}, ${pl(c.rule,'regla o detalle','reglas o detalles')} y ${pl(c.dec,'decisión','decisiones')}. ¡Ding!</p>`}
+ else{body=blocksHTML(s.node.blocks);s.node.kids.forEach(k=>{body+=`<div class="blk"><h3><i></i>${mdi(k.title)}</h3></div>`+blocksHTML(k.blocks)})}
+ const prev=i>0?`<button class="btn" data-rd="${i-1}" type="button">◂ ${esc(ST[i-1].title)}</button>`:'<span></span>';
+ const next=i<ST.length-1?`<button class="btn go" data-rd="${i+1}" type="button">${esc(ST[i+1].title)} ▸</button>`:`<button class="btn go" data-close type="button">Cerrar</button>`;
+ $('#sheet').innerHTML=`<div class="shead" style="--c:${s.cat.c};--t:${s.cat.t}"><div><h2>${esc(s.title)}</h2><p>${i+1} de ${ST.length} · ${esc(s.piece_n)} · ${esc(s.cat.l)}</p></div><button class="btn x" data-close type="button" aria-label="Cerrar">✕</button></div><div class="sbody" style="--c:${s.cat.c};--t:${s.cat.t}">${body}</div><div class="snav">${prev}${next}</div>`;
+ $('#reader').hidden=false;$('#sheet').scrollTop=0;$('#sheet .x').focus();
+}
+document.addEventListener('click',e=>{
+ const r=e.target.closest('[data-read]');if(r){playing=false;setPlay();openReader(+r.dataset.read);return}
+ const n=e.target.closest('[data-rd]');if(n){openReader(+n.dataset.rd);return}
+ if(e.target.closest('[data-close]')||e.target.id==='reader'){$('#reader').hidden=true;return}
+ const cp=e.target.closest('.cp');if(cp){const tx=cp.parentElement.querySelector('pre').textContent;try{navigator.clipboard.writeText(tx).then(()=>toast('Copiado'),()=>toast('No se pudo copiar'))}catch(_){}}
+});
+addEventListener('keydown',e=>{
+ if(e.target.matches('input,textarea,select'))return;
+ if(!$('#reader').hidden){if(e.key==='Escape')$('#reader').hidden=true;else if(e.key==='ArrowRight'&&rcur<ST.length-1)openReader(rcur+1);else if(e.key==='ArrowLeft'&&rcur>0)openReader(rcur-1);return}
+ if(e.key===' '&&e.target===document.body){e.preventDefault();$('#play').click()}
+});
+
+/* ---------- cargar skill ---------- */
+function load(md){
+ curMd=md;D=parse(md);
+ try{localStorage.setItem('maq-md',md)}catch(e){}
+ const desc=plainT(D.fm.description||'');
+ ST=[{kind:'start',title:'El pedido entra',cat:{k:'start',l:'Cuándo se activa',c:'#2bb5a8',t:'#0c2b28'},piece_n:'Embudo de entrada',line:desc||'Esta skill no dice cuándo usarla.'}];
+ D.root.kids.forEach(n=>{ST.push({kind:'sec',node:n,title:plainT(n.title).replace(/^\d+[.)]\s*/,''),cat:n.cat,piece_n:(PIECE[n.cat.k]||PIECE.gen).n,line:oneLine(n)||'',dec:firstDec(n),w:textOf(n).length})});
+ const c=counts(D.root);
+ ST.push({kind:'end',title:'¡Ding! Resultado entregado',cat:{k:'end',l:'Final',c:'#f2c14e',t:'#1b1a17'},piece_n:'Campana',line:`Recorrido completo: ${pl(c.step,'paso en orden','pasos en orden')}, ${pl(c.rule,'regla','reglas')} y ${pl(c.dec,'decisión','decisiones')}.`});
+ const nm=(D.fm.name||D.title||'tu skill').replace(/[-_]+/g,' ');
+ $('#kick').textContent='AscendIA · La máquina de la skill «'+nm+'»';
+ $('#sub').innerHTML=`Suelta la canica: es el <b>pedido</b>. Rueda por <b>${ST.length} artefactos</b>, uno por cada parte de la skill, y al final toca la campana. Tócalos para leer lo que dicen.`;
+ const used=[...new Set(D.root.kids.map(n=>n.cat.k))];
+ $('#below').innerHTML=used.map(k=>{const cat=CATS.find(c=>c.k===k);const p=PIECE[k]||PIECE.gen;return `<div class="legend"><svg viewBox="0 0 42 42"><rect x="3" y="3" width="36" height="36" rx="10" fill="${cat.c}" stroke="#1b1a17" stroke-width="3"/></svg><div><b>${esc(p.n)}</b>${esc(p.d)}</div></div>`}).join('')+`<div class="legend"><svg viewBox="0 0 42 42"><path d="M6 30h30" stroke="#1b1a17" stroke-width="3"/><path d="M10 26l22-6" stroke="#c08a4a" stroke-width="5" stroke-linecap="round"/><path d="M21 30l-4-6h8z" fill="#1b1a17"/></svg><div><b>Palanca</b>Una decisión: si pasa algo, la skill toma otro camino</div></div>`;
+ reset();playing=false;if(okGL){buildMachine();setPlay()}
+ $('#load').hidden=true;
+}
+const sample=id=>$('#'+id).textContent.replace(/^\n/,'');
+$('#ej').addEventListener('change',e=>{load(sample(e.target.value));toast('Máquina nueva armada')});
+$('#open').addEventListener('click',()=>$('#file').click());
+async function readFile(f){if(!f)return;load(await f.text());toast('Abriste '+f.name)}
+$('#file').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
+addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('drop-on')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop-on')});
+addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();document.body.classList.remove('drop-on');readFile(e.dataTransfer.files[0])});
+$('#pastebtn').addEventListener('click',()=>{$('#paste').hidden=false;$('#pastetx').value='';$('#pastetx').focus()});
+$('#pcancel').addEventListener('click',()=>$('#paste').hidden=true);
+$('#pok').addEventListener('click',()=>{const v=$('#pastetx').value.trim();if(!v)return;$('#paste').hidden=true;load(v);toast('Máquina nueva armada')});
+let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200)}
+
+initGL();
+let lastCols=0;new ResizeObserver(()=>{const c=stage.clientWidth<620?2:4;if(lastCols&&c!==lastCols&&D){load(curMd)}lastCols=c}).observe(stage);
+const HOT=window.claude?.hot;
+HOT?.snapshot?.(()=>({md:curMd}));
+const start=d=>{let md=d&&d.md;if(!md){try{md=localStorage.getItem('maq-md')}catch(e){}}load(md||sample('geo'))};
+HOT?.ready?HOT.ready(start):start(HOT?.data??{});
+}
+</script>
+</body>
+</html>
