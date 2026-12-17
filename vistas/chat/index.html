@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El chat de la skill</title>
+<meta name="claude:search" content="Visor y editor de skills (archivos SKILL.md) con forma de chat de grupo: cada sección de la skill es un miembro con su avatar que escribe sus reglas, pasos y decisiones como mensajes que van llegando con indicador de escritura. Se pueden editar, borrar y agregar mensajes o miembros, filtrar por miembro, buscar, y el SKILL.md se reescribe solo para copiarlo. Parecido a una app de mensajería.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0f1416);--chat:light-dark(#ece5d8,#11191c);--dot:light-dark(#dcd2c0,#1a2529);--ink:light-dark(#111b21,#e9edef);--soft:light-dark(#5f6b70,#9aa8ae);--bub:light-dark(#ffffff,#1f2c33);--mine:light-dark(#d4f2ec,#10463f);--side:light-dark(#ffffff,#162024);--line:light-dark(#d9d3c7,#26343a);--top:#0f766e;--acc:#ff6a3d;--code:#111b21;--codeink:#e9edef}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 "Overpass",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pad{padding-left:max(3vw,12px);padding-right:max(3vw,12px)}
+.in{max-width:1300px;margin:auto}
+header.pg{padding-block:16px 12px}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+.kick{margin:0 0 2px;font-weight:800;font-size:14px;color:#0f766e}
+:root[data-theme=dark] .kick{color:#5eead4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .kick{color:#5eead4}}
+h1{margin:0;font-weight:800;font-size:clamp(28px,4vw,42px);line-height:1.05}
+.sub{margin:6px 0 0;max-width:70ch;color:var(--soft)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:999px;background:var(--side);color:var(--ink);font-weight:800;font-size:15px;line-height:1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .12s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.go{background:var(--top);border-color:var(--top);color:#fff}
+.btn[hidden]{display:none}
+.sel{position:relative;display:inline-flex}
+.sel select{appearance:none;-webkit-appearance:none;padding:0 44px 0 16px}
+.sel::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+input[type=file]{display:none}
+
+/* app */
+.app{display:grid;grid-template-columns:320px minmax(0,1fr);height:clamp(560px,calc(100dvh - 150px),900px);border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--side);box-shadow:0 18px 50px -20px #0000004d;margin-bottom:28px}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr);border-radius:14px;height:calc(100dvh - 24px);min-height:560px}.crow>span{display:none}.chd{padding:8px 10px;min-height:56px}.chd .gav{display:none}.chd .cb{min-height:34px;padding:0 10px}}
+aside.side{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--side)}
+@media(max-width:820px){aside.side{position:fixed;inset:0;z-index:40;transform:translateX(-102%);transition:transform .3s cubic-bezier(.2,.9,.3,1);box-shadow:10px 0 40px #0005;width:min(340px,88vw)}aside.side.open{transform:none}}
+.shd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+.gav{width:52px;height:52px;border-radius:50%;background:var(--top);display:grid;place-items:center;color:#fff;flex:none}
+.gav svg{width:28px;height:28px}
+.shd b{display:block;font-size:17px;line-height:1.2}
+.shd small{color:var(--soft);font-size:13px}
+.shd .x{margin-left:auto;display:none}
+@media(max-width:820px){.shd .x{display:inline-flex}}
+.mems{flex:1;overflow:auto;padding:6px 0}
+.mem{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;padding:10px 16px;text-align:left;border-radius:0}
+.mem:hover,.mem.on{background:light-dark(#f0ede6,#1e2b30)}
+.av{width:42px;height:42px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;letter-spacing:.02em}
+.mem .nm{flex:1;min-width:0}
+.mem .nm b{display:block;font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem .nm small{display:block;color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem .cnt{min-width:24px;height:24px;border-radius:999px;background:light-dark(#e9e4da,#26343a);color:var(--soft);font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 7px}
+.mem .cnt.un{background:#22c55e;color:#fff}
+.addm{margin:8px 16px 14px;display:flex;gap:8px}
+.addm input{flex:1;min-height:42px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:var(--bg);font-size:15px}
+.addm .btn{min-height:42px}
+.sfoot{border-top:1px solid var(--line);padding:12px 16px;display:grid;gap:8px}
+.sfoot .btn{justify-content:center}
+
+main.chat{display:flex;flex-direction:column;min-height:0;background:var(--chat);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.5px);background-size:22px 22px}
+.chd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--top);color:#fff;min-height:64px;flex-wrap:wrap}
+.chd .menu{display:none;border:0;background:transparent;color:#fff;width:40px;height:40px;border-radius:50%;place-items:center}
+@media(max-width:820px){.chd .menu{display:grid}}
+.chd .gav{width:42px;height:42px;background:#ffffff2e}
+.chd .gav svg{width:22px;height:22px}
+.chd .tt{flex:1;min-width:140px}
+.chd .tt b{display:block;font-size:16px;line-height:1.2}
+.chd .tt small{display:block;font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chd .cb{border:0;background:#ffffff26;color:#fff;min-height:38px;border-radius:999px;padding:0 12px;font-weight:800;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.chd .cb:hover{background:#ffffff40}
+.chd .cb svg{width:16px;height:16px}
+.srch{display:flex;align-items:center;gap:8px;padding:8px 12px;background:light-dark(#f7f4ee,#162024);border-bottom:1px solid var(--line)}
+.srch input{flex:1;min-height:40px;border:1px solid var(--line);border-radius:999px;padding:0 14px;background:var(--side);font-size:15px}
+.filt{display:none;align-items:center;gap:8px;font-size:13px;font-weight:800;background:var(--side);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px}
+.filt.on{display:flex}
+.filt button{border:0;background:light-dark(#ece7dd,#26343a);border-radius:999px;min-height:28px;padding:0 10px;font-weight:800;font-size:12px}
+.msgs{flex:1;overflow:auto;padding:16px clamp(10px,3vw,40px) 10px;display:flex;flex-direction:column;gap:2px;scroll-behavior:smooth}
+.day{align-self:center;background:light-dark(#fffaf0,#1c2a30);color:var(--soft);font-size:12.5px;font-weight:800;padding:4px 12px 2px;border-radius:8px;margin:8px 0;box-shadow:0 1px 1px #0000001a}
+.sys{align-self:center;max-width:min(560px,92%);text-align:center;background:light-dark(#fff4d6,#2b2614);color:light-dark(#6b5310,#f5d77a);font-size:13.5px;padding:6px 12px 4px;border-radius:10px;margin:6px 0;box-shadow:0 1px 1px #0000001a}
+.pin{align-self:stretch;max-width:760px;margin:4px auto 10px;background:var(--bub);border-left:5px solid var(--top);border-radius:12px;padding:10px 14px 8px;box-shadow:0 1px 1px #0000001f;font-size:15px;width:100%}
+.pin b{display:block;font-size:12.5px;color:var(--top)}
+:root[data-theme=dark] .pin b{color:#5eead4}
+.sep{align-self:center;font-size:13px;font-weight:800;color:var(--soft);margin:10px 0 4px;display:flex;align-items:center;gap:10px;width:min(560px,90%)}
+.sep::before,.sep::after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{display:flex;gap:8px;align-items:flex-end;max-width:min(680px,92%);margin-top:8px;animation:in .28s cubic-bezier(.2,.9,.3,1.2)}
+.msg.cont{margin-top:2px;padding-left:40px}
+.msg.cont .av{display:none}
+.msg .av{width:32px;height:32px;font-size:12px}
+.msg.mine{align-self:flex-end;flex-direction:row-reverse}
+.msg.mine.cont{padding-left:0;padding-right:40px}
+.bub{position:relative;background:var(--bub);border-radius:4px 14px 14px 14px;padding:6px 10px 4px;box-shadow:0 1px 1px #0000001f;min-width:120px}
+.msg.cont .bub{border-radius:14px}
+.msg.mine .bub{background:var(--mine);border-radius:14px 4px 14px 14px}
+.who{display:block;font-size:13px;font-weight:800;color:var(--c2);margin-bottom:1px}
+.txt{font-size:15.5px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.txt ul{margin:4px 0 0;padding-left:20px;color:var(--soft);font-size:14.5px;white-space:normal}
+.meta{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:11.5px;color:var(--soft);margin-top:2px}
+.meta .tk{color:#3b9be8;font-weight:800;letter-spacing:-.2em;margin-right:.2em}
+.meta em{font-style:normal}
+.stepb{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;background:var(--c);color:var(--t);border-radius:999px;padding:2px 9px 0;margin-bottom:4px}
+.decc{border:2px solid var(--c);border-radius:12px;padding:8px 10px 6px;margin:2px 0;background:light-dark(#fffdf6,#1a262b)}
+.decc .q{font-weight:800;font-size:15.5px}
+.decc .opt{display:flex;gap:8px;align-items:flex-start;margin-top:6px;font-size:14.5px}
+.decc .opt i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center;margin-top:1px}
+.decc .opt i.y::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.decc small{display:block;font-size:11.5px;font-weight:800;color:var(--soft);text-transform:none}
+.doc{display:flex;align-items:center;gap:10px;background:light-dark(#f3f0ea,#16232a);border-radius:10px;padding:10px;margin:2px 0}
+.doc .ic{width:40px;height:46px;border-radius:6px;background:var(--c);color:var(--t);display:grid;place-items:center;font-weight:800;font-size:11px;flex:none}
+.doc b{display:block;font-size:14.5px}
+.doc small{color:var(--soft);font-size:12.5px}
+.doc button{margin-left:auto}
+pre{margin:4px 0 2px;background:var(--code);color:var(--codeink);border-radius:10px;padding:10px 12px;font:13px/1.5 "Overpass Mono",monospace;overflow-x:auto;max-width:100%}
+code{font:.88em "Overpass Mono",monospace;background:light-dark(#0000000f,#ffffff1a);padding:1px 4px;border-radius:4px}
+.acts{position:absolute;top:-14px;right:6px;display:none;gap:4px;z-index:2}
+.msg:hover .acts,.msg.show .acts,.msg:focus-within .acts{display:flex}
+.acts button{min-height:30px;border:1px solid var(--line);background:var(--side);border-radius:999px;padding:0 10px;font-size:12.5px;font-weight:800;box-shadow:0 2px 6px #0002}
+.acts button.del{color:#c0392b}
+.ed textarea{width:100%;min-height:70px;border:2px solid var(--top);border-radius:10px;padding:8px 10px;background:var(--side);font-size:15px;resize:vertical}
+.ed .row{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.ed .row button{min-height:34px;border-radius:999px;border:1px solid var(--line);background:var(--side);padding:0 12px;font-weight:800;font-size:13px}
+.ed .row button.ok{background:var(--top);border-color:var(--top);color:#fff}
+.msg.flash .bub{animation:fl 1.4s ease}
+.badge{display:inline-block;font-size:11px;font-weight:800;background:#22c55e;color:#fff;border-radius:999px;padding:1px 7px 0;margin-left:6px;vertical-align:1px}
+.typing{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
+.typing .av{width:32px;height:32px;font-size:12px}
+.typing .bub{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;color:var(--soft);font-weight:700}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--soft);animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.newp{position:absolute;right:18px;bottom:100px;border:0;background:var(--top);color:#fff;border-radius:999px;min-height:38px;padding:0 14px;font-weight:800;font-size:13px;box-shadow:0 6px 18px #0004;display:none}
+.newp.on{display:block}
+
+/* compositor */
+.comp{background:light-dark(#f7f4ee,#162024);border-top:1px solid var(--line);padding:8px 10px 10px;display:grid;gap:8px}
+.crow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;font-weight:800;color:var(--soft)}
+.crow select{min-height:34px;border:1px solid var(--line);border-radius:999px;background:var(--side);padding:0 12px;font-weight:800;font-size:13px;color:var(--ink)}
+.chip{min-height:34px;border:1px solid var(--line);border-radius:999px;background:var(--side);padding:0 12px;font-weight:800;font-size:13px;color:var(--ink)}
+.chip.on{background:var(--top);border-color:var(--top);color:#fff}
+.chip.ai.on{background:var(--acc);border-color:var(--acc)}
+.cin{display:flex;gap:8px;align-items:flex-end}
+.cin textarea{flex:1;min-height:46px;max-height:140px;border:1px solid var(--line);border-radius:22px;padding:12px 16px 10px;background:var(--side);font-size:16px;line-height:1.35;resize:none}
+.round{width:46px;height:46px;border-radius:50%;border:0;background:var(--top);color:#fff;display:grid;place-items:center;flex:none}
+.round svg{width:20px;height:20px}
+.round.mic{background:var(--side);color:var(--ink);border:1px solid var(--line)}
+.round.mic.on{background:#e11d48;color:#fff;border-color:#e11d48;animation:pulse 1.2s infinite}
+.round[hidden]{display:none}
+#aist{font-size:13px;font-weight:700;color:var(--soft)}
+#aist:empty{display:none}
+
+/* SKILL.md */
+#drawer{position:fixed;top:0;right:0;bottom:0;z-index:45;width:min(520px,100%);background:var(--code);color:var(--codeink);display:flex;flex-direction:column;transform:translateX(105%);transition:transform .35s cubic-bezier(.2,.9,.3,1);box-shadow:-10px 0 40px #0006}
+#drawer.open{transform:none}
+.dh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #2b3a40}
+.dh b{flex:1;font:600 16px "Overpass Mono",monospace}
+.dh .btn{min-height:38px;background:#1f2c33;color:#e9edef;border-color:#3b4b52;font-size:14px}
+.dn{margin:0;padding:8px 16px;font-size:13px;color:#9aa8ae;border-bottom:1px solid #2b3a40}
+#lines{flex:1;overflow:auto;padding:8px 0 30px;font:13px/1.6 "Overpass Mono",monospace}
+.ln{display:grid;grid-template-columns:42px minmax(0,1fr);padding-right:14px}
+.ln i{font-style:normal;color:#5f6b70;text-align:right;padding-right:10px;user-select:none}
+.ln span{white-space:pre-wrap;overflow-wrap:anywhere}
+.ln.ch{background:#0f766e55}
+.ln.h span{color:#f0a36a}
+
+#modal{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center;padding:16px}
+#modal[hidden]{display:none}
+#modal>div{width:min(880px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--side);border-radius:16px;padding:16px}
+#modal h2{margin:0 0 10px;font-size:20px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;background:var(--c);color:var(--t);padding:8px 10px 6px}
+td{padding:8px 10px 6px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+#modal .row{display:flex;justify-content:flex-end;margin-top:12px}
+#paste{position:fixed;inset:0;z-index:55;background:#000a;display:grid;place-items:center;padding:16px}
+#paste[hidden]{display:none}
+#paste>div{background:var(--side);border-radius:16px;width:min(640px,100%);padding:18px;display:grid;gap:12px}
+#paste h2{margin:0;font-size:22px}
+#paste textarea{width:100%;min-height:280px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);font:14px/1.5 "Overpass Mono",monospace;resize:vertical}
+#paste .row{display:flex;justify-content:flex-end;gap:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:#111b21;color:#fff;padding:10px 16px 8px;border-radius:999px;font-weight:800;z-index:60;transition:.3s cubic-bezier(.2,.9,.3,1.3);display:flex;gap:12px;align-items:center;pointer-events:none}
+#toast.show{transform:translateX(-50%);opacity:1;pointer-events:auto}
+#toast button{border:0;background:#ffffff26;color:#fff;border-radius:999px;min-height:30px;padding:0 10px;font-weight:800}
+#toast button:empty{display:none}
+.drop-on .app{outline:4px dashed var(--top);outline-offset:4px}
+.scrim{position:fixed;inset:0;z-index:39;background:#0006;display:none}
+.scrim.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+@keyframes dot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+@keyframes fl{0%,40%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 1px 1px #0000001f}}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #e11d4833}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="pg pad">
+ <div class="in top">
+  <div>
+   <p class="kick">AscendIA · El chat de la skill</p>
+   <h1>El chat de la skill</h1>
+   <p class="sub">Cada parte de la skill es un miembro del grupo y cuenta lo suyo. Edita, borra o escribe mensajes: la skill se reescribe sola.</p>
+  </div>
+  <div class="tools">
+   <span class="sel"><select id="ej" class="btn" aria-label="Cargar un ejemplo">
+    <option value="geo">Ejemplo: geovisor 3D (larga)</option>
+    <option value="reu">Ejemplo: resumen de reuniones (corta)</option>
+   </select></span>
+   <button class="btn" id="open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M12 16V4M7 9l5-5 5 5"/></svg>Abrir archivo</button>
+   <button class="btn" id="pastebtn" type="button">Pegar texto</button>
+   <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+  </div>
+ </div>
+</header>
+
+<div class="pad"><div class="in">
+ <div class="app" id="app">
+  <aside class="side" id="side" aria-label="Miembros del grupo">
+   <div class="shd"><span class="gav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.8-3.6 3.3-5.4 6-5.4s5.2 1.8 6 5.4M14.5 14.2c.8-.4 1.6-.6 2.5-.6 2.2 0 4 1.5 4.5 4.4"/></svg></span><div><b id="gname">Grupo</b><small id="gcount">0 miembros</small></div><button class="btn x" id="sclose" type="button" aria-label="Cerrar miembros">✕</button></div>
+   <div class="mems" id="mems"></div>
+   <form class="addm" id="addm"><input id="newm" placeholder="Nuevo miembro (una sección)" aria-label="Nombre del nuevo miembro" autocomplete="off"><button class="btn" type="submit">Agregar</button></form>
+   <div class="sfoot"><button class="btn go" id="copy" type="button">Copiar SKILL.md</button><button class="btn" id="showmd" type="button">Ver SKILL.md</button></div>
+  </aside>
+  <main class="chat" aria-label="Conversación">
+   <div class="chd">
+    <button class="menu" id="menu" type="button" aria-label="Ver miembros"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <span class="gav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19c.8-3.6 3.3-5.4 6-5.4s5.2 1.8 6 5.4M14.5 14.2c.8-.4 1.6-.6 2.5-.6 2.2 0 4 1.5 4.5 4.4"/></svg></span>
+    <div class="tt"><b id="cname">Grupo</b><small id="cstatus">…</small></div>
+    <button class="cb" id="play" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg><span>Pausa</span></button>
+    <button class="cb" id="speed" type="button">1×</button>
+    <button class="cb" id="skip" type="button">Ver todo</button>
+    <button class="cb" id="undo" type="button" aria-label="Deshacer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+   </div>
+   <div class="srch"><input id="q" type="search" placeholder="Buscar en el chat" aria-label="Buscar en el chat" autocomplete="off"><span class="filt" id="filt"><span id="ftxt"></span><button type="button" id="fclear">Quitar filtro</button></span></div>
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <button class="newp" id="newp" type="button">Mensajes nuevos ↓</button>
+   <form class="comp" id="comp">
+    <div class="crow"><span>Escribe como</span><select id="as" aria-label="Miembro que escribe"></select><span>un</span>
+     <button type="button" class="chip on" data-ty="rule">Regla</button><button type="button" class="chip" data-ty="step">Paso</button><button type="button" class="chip" data-ty="dec">Decisión</button>
+     <button type="button" class="chip ai" id="aiTog" hidden>Pedírselo a Claude</button>
+    </div>
+    <div class="cin"><textarea id="tx" rows="1" placeholder="Escribe una regla nueva para la skill…" aria-label="Mensaje"></textarea><button type="button" class="round mic" id="mic" hidden aria-label="Dictar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></svg></button><button type="submit" class="round" aria-label="Enviar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5l18-8.5L3 3.5l2.5 8.5zM5.5 12h8"/></svg></button></div>
+    <span id="aist" role="status"></span>
+   </form>
+  </main>
+ </div>
+</div></div>
+<div class="scrim" id="scrim"></div>
+
+<aside id="drawer" aria-label="Texto del SKILL.md"><div class="dh"><b>SKILL.md</b><button class="btn" id="dcopy" type="button">Copiar</button><button class="btn" id="dclose" type="button" aria-label="Cerrar">✕</button></div><p class="dn">Las líneas resaltadas son las que cambiaste en el chat.</p><div id="lines"></div></aside>
+<div id="modal" hidden role="dialog" aria-label="Tabla"><div id="mbody"></div></div>
+<div id="paste" hidden role="dialog" aria-label="Pegar una skill"><div>
+ <h2>Pega tu SKILL.md</h2>
+ <textarea id="pastetx" spellcheck="false" placeholder="---&#10;name: mi-skill&#10;description: ...&#10;---"></textarea>
+ <div class="row"><button class="btn" id="pcancel" type="button">Cancelar</button><button class="btn go" id="pok" type="button">Abrir el chat</button></div>
+</div></div>
+<div id="toast" role="status"><span id="tmsg"></span><button type="button" id="tact"></button></div>
+
+<script type="text/plain" id="geo">---
+name: geovisor-ascendia-3d
+description: Crea geovisores web 3D en un solo archivo HTML con Mapbox GL JS (relieve, edificios, cielo) y la identidad AscendIA, con capas de riesgo y red vial del Perú. Úsala cuando pidan un geovisor, visor web o mapa 3D a partir de GeoJSON, ráster o teselas.
+---
+
+# Skill: Geovisor 3D AscendIA con Mapbox GL JS
+
+Sigue estas instrucciones al pie de la letra. El resultado es **un único archivo HTML completo** (`index.html`), listo para abrir en el navegador o publicar en GitHub Pages.
+
+## 1. Entrada que debes identificar en el pedido
+
+- Token público de Mapbox (empieza con `pk.`). Si no lo dan, deja el marcador `pk.PEGA_AQUI_TU_TOKEN` y muestra en pantalla un aviso claro que explique dónde pegarlo.
+- Zona de estudio (por defecto: departamento de Piura, centro `[-80.0, -5.2]`, zoom 8).
+- URL de cada capa GeoJSON y sus atributos clave (ver la sección 10, Fuentes de datos).
+- Título del visor y fuente oficial de los datos.
+
+Si falta algún dato, asume valores razonables y dilo en una línea antes de entregar. No hagas preguntas.
+
+## 2. Tecnología (obligatoria)
+
+- Mapbox GL JS v3.29.0 desde el CDN oficial:
+  - `https://api.mapbox.com/mapbox-gl-js/v3.29.0/mapbox-gl.css`
+  - `https://api.mapbox.com/mapbox-gl-js/v3.29.0/mapbox-gl.js`
+- Turf.js 7 está permitido solo para cálculos espaciales (longitudes, intersecciones): `https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js`.
+- Ninguna otra librería. Medición, gráficos, buscador y galería se hacen en JavaScript y CSS propios.
+- Fuentes: Google Fonts `Montserrat` (títulos) y `Poppins` (texto).
+- El token va en una constante al inicio del script: `const MAPBOX_TOKEN = 'pk....';`. Nunca uses un token secreto (`sk.`). Recuerda en un comentario que el token debe restringirse por URL en la cuenta de Mapbox.
+- Inicializa el mapa con `preserveDrawingBuffer: true` para que funcione la impresión.
+- Carga los GeoJSON con `fetch()` desde la constante `DATA_BASE_URL` (por defecto `https://malovera.github.io/geovisor-fen/data/`). Muestra un indicador de carga y, si falla, un mensaje claro en pantalla con la URL que falló.
+- Mapbox GL JS necesita WebGL 2. Si el mapa no inicia, muestra: «Tu navegador no tiene WebGL activo: habilita la aceleración por hardware».
+
+## 3. Identidad visual AscendIA
+
+Usa estas variables CSS. Son los colores institucionales del brochure de referencia; si el usuario entrega la paleta oficial de AscendIA, reemplaza los valores y conserva los nombres:
+
+```css
+:root{
+  --asc-dark:#0F4C55;   /* encabezado, textos fuertes */
+  --asc-teal:#3BA6B9;   /* acentos, botones activos */
+  --asc-light:#5BB3C1;  /* bordes, hover */
+  --asc-bg:#F6F7F8;     /* fondo de paneles */
+  --asc-text:#1E2A2F;
+  --radius:12px;
+  --shadow:0 6px 24px rgba(15,76,85,.18);
+}
+```
+
+- Encabezado de 56 px con degradado de `--asc-dark` a `--asc-teal`, título a la izquierda y la etiqueta «AscendIA · GeoportalIA» a la derecha. No uses la marca GTP.
+- Paneles flotantes blancos con `--radius` y `--shadow`, iconos simples en SVG en línea (nada de emojis).
+- Estética limpia y profesional, al estilo de un geovisor institucional: mucho espacio en blanco, tipografía clara y jerarquía evidente.
+
+## 4. Distribución de la pantalla
+
+- **Escritorio:** encabezado arriba; panel lateral izquierdo de 340 px con pestañas **Capas · Leyenda · Estadísticas**; el mapa ocupa el resto.
+- **Móvil (ancho < 768 px):** el panel lateral se convierte en una hoja inferior deslizable (40 % de la altura) con las mismas pestañas; los controles del mapa se reubican para no taparse. Este modo es obligatorio porque el visor se graba en vertical.
+
+## 5. Mapas base con miniaturas
+
+Galería en la esquina inferior derecha: un botón con la miniatura del mapa base activo que, al pulsarlo, despliega las cinco opciones como tarjetas de 72 × 72 px con imagen y nombre. La activa lleva borde `--asc-teal`.
+
+| Nombre | Estilo | Miniatura (Static Images API) |
+| --- | --- | --- |
+| Standard 3D (predeterminado) | `mapbox://styles/mapbox/standard` | `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/-80.63,-5.19,7,0/72x72@2x?access_token=${MAPBOX_TOKEN}` |
+| Satélite 3D | `mapbox://styles/mapbox/standard-satellite` | `.../mapbox/satellite-streets-v12/static/...` |
+| Claro | `mapbox://styles/mapbox/light-v11` | `.../mapbox/light-v11/static/...` |
+| Oscuro | `mapbox://styles/mapbox/dark-v11` | `.../mapbox/dark-v11/static/...` |
+| Exterior (relieve) | `mapbox://styles/mapbox/outdoors-v12` | `.../mapbox/outdoors-v12/static/...` |
+
+Reglas:
+- Cambia de mapa base con `map.setStyle(url)`. `setStyle` borra fuentes, capas y terreno propios: vuelve a añadirlos en el evento `style.load` con una sola función `agregarTodo()`, conservando visibilidad y opacidad elegidas.
+- En los estilos Standard y Standard Satellite, añade las capas temáticas con `slot: 'middle'` (polígonos) y `slot: 'top'` (líneas y puntos) para que queden bien ordenadas respecto a etiquetas y edificios.
+- Configuración del estilo Standard: `map.setConfigProperty('basemap', 'theme', 'monochrome')` para que resalten los colores de riesgo, y un selector de iluminación con `setConfigProperty('basemap', 'lightPreset', 'day' | 'dusk' | 'dawn' | 'night')`.
+
+## 6. Modo 3D
+
+- Fuente de relieve: `{ type: 'raster-dem', url: 'mapbox://mapbox.mapbox-terrain-dem-v1', tileSize: 512, maxzoom: 14 }` con id `mapbox-dem`.
+- Activa el terreno: `map.setTerrain({ source: 'mapbox-dem', exaggeration: 1.5 })`.
+- Vista inicial: `pitch: 60`, `bearing: 80` (de la costa hacia la sierra), `maxPitch: 85`.
+- Cielo y niebla: `map.setFog({ range: [0.8, 8], color: '#f3f6f7', 'horizon-blend': 0.1 })`.
+- Botón «2D / 3D» en el panel: en 2D, `setTerrain(null)` y `easeTo({ pitch: 0, bearing: 0 })`; en 3D, restaura terreno, pitch y bearing.
+- Deslizador de exageración vertical de 1 a 3 (vuelve a llamar a `setTerrain`).
+- Edificios 3D: interruptor con `setConfigProperty('basemap', 'show3dObjects', true | false)` en los estilos Standard; en los estilos clásicos, una capa `fill-extrusion` sobre la capa `building` de la fuente `composite`.
+- Altitud bajo el cursor en la barra inferior: `map.queryTerrainElevation(lngLat)` dividido entre la exageración activa, porque el valor devuelto ya viene multiplicado por ella.
+- `NavigationControl` con `visualizePitch: true`.
+- Las líneas y polígonos GeoJSON se pliegan solos sobre el terreno; no les añadas altura.
+
+## 7. Capas temáticas
+
+### Tramos viales (líneas)
+- Archivo por defecto: `tramos_fen_piura.geojson` con campos `clase` (Crítico, Alto, Vigilancia, Sin afectación prevista), `km`, `via`, `codigo_ruta`. Si el archivo trae los campos originales del MTC, úsalos: `CCODRUTA_4` (código de ruta), `DLONGITU_6` (km), `DSUPERFI_7` (1 pavimentado, 2 afirmado, 3 sin afirmar, 4 trocha), `CESTADOD_3` (Buena, Regular, Mala), `CTOPOGRAFI`.
+- Estilo: una capa de borde blanco de 7 px debajo y la línea de 4 px encima, coloreada con `match` sobre `clase`: Crítico `#A50F15`, Alto `#FB6A4A`, Vigilancia `#FCAE91`, sin afectación `#9AA5AB`.
+- Al pasar el cursor, engrosa la línea a 6 px con `feature-state` y muestra el código de ruta en un tooltip.
+- Al hacer clic, abre una **ficha** (`mapboxgl.Popup`) con encabezado del color de la clase, vía, código de ruta, km, superficie y estado, y un botón «Acercar» que haga `fitBounds` al tramo.
+
+### Riesgo por distritos (polígonos)
+- Si la capa tiene varios atributos de nivel (por ejemplo riesgo por inundación y por movimientos en masa), crea un **selector de tema** que cambie la simbología con `setPaintProperty`, sin volver a descargar el archivo.
+- Paleta: Bajo `#FEE5D9`, Medio `#FCAE91`, Alto `#FB6A4A`, Muy Alto `#A50F15`; borde blanco de 0.4 px; opacidad de relleno 0.55 (más baja que en 2D para que se lea el relieve).
+- Ficha al hacer clic con distrito, provincia, departamento, niveles como etiquetas de color, población total y expuesta con `toLocaleString('es-PE')`.
+
+### Puntos críticos (opcional)
+- Círculos de 5 px en `--asc-dark` con borde blanco, encima de todo; ficha con el nombre del río o la quebrada y la descripción.
+
+### Anomalía de temperatura del mar (ráster temporal)
+- Fuente ráster: `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`, `tileSize: 256`, `maxzoom: 7`.
+- Selector de fecha (`<input type="date">`): valor inicial y máximo = hoy menos 2 días (UTC), mínimo = 30 días antes. Al cambiar, actualiza con `map.getSource('sst').setTiles([nuevaUrl])`.
+- Leyenda de gradiente azul → blanco → rojo con «Más frío», «Normal», «Más cálido» y la nota «Anomalía respecto al promedio (NASA GHRSST MUR)».
+- Va debajo de los polígonos (`slot: 'bottom'` en Standard).
+
+### Panel Capas
+Cada capa con interruptor de visibilidad, deslizador de opacidad (0–100 %) y contador de capas activas.
+
+## 8. Herramientas obligatorias
+
+1. **Buscador** con autocompletado sobre distritos y códigos de ruta (mínimo 2 letras, sin distinguir tildes ni mayúsculas, máximo 8 sugerencias). Al elegir: `fitBounds` al elemento y abrir su ficha.
+2. **Ir a coordenadas**: campo «lat, lon» que centra el mapa y coloca un `Marker`.
+3. **Coordenadas y altitud en vivo** del cursor (4 decimales) en la barra inferior.
+4. **Escala** métrica (`ScaleControl` con `unit: 'metric'`).
+5. **Medición** de distancia: clic para añadir vértices, doble clic para terminar, total en km con Turf o fórmula de Haversine; botón para limpiar.
+6. **Vista inicial** (botón casa) que vuelve a la zona de estudio con la vista 3D inicial.
+7. **Pantalla completa** con `FullscreenControl`.
+8. **Imprimir** con `window.print()` y CSS `@media print` que oculte paneles y deje mapa, título, leyenda y fuente.
+
+## 9. Pestaña Estadísticas
+
+- Tarjetas con km totales por clase de tramo y número de tramos críticos.
+- Gráfico de barras horizontales hecho con `div` y CSS (sin librerías), una barra por clase con su color y su valor en km.
+- Top 10 de tramos críticos por longitud; cada fila es clicable y hace zoom.
+- Si hay capa de distritos: número de distritos por nivel del tema activo y suma de población expuesta en Alto y Muy Alto. Todo se recalcula al cambiar de tema.
+
+## 10. Fuentes de datos (dónde obtenerlas)
+
+El geovisor carga archivos GeoJSON ya preparados desde `DATA_BASE_URL`. Los servicios oficiales del Perú no permiten que otra página los consulte en vivo (bloqueo CORS): se descargan una vez y se publican en GitHub Pages.
+
+| Capa | Fuente y URL | Notas |
+| --- | --- | --- |
+| Red vial nacional | MTC publicada por INGEMMET (GEOCATMIN, capa 23): `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_OTRAS_FUENTES/MapServer/23/query?where=UPPER(CDEPARTAME)%3D'PIURA'&outFields=CCODRUTA_4,DKMINICIO,DKMFINAL,DLONGITU_6,DSUPERFI_7,CESTADOD_3,CTOPOGRAFI&outSR=4326&f=geojson` | Corte al 31 de diciembre de 2014; 192 tramos en Piura. Cambia `PIURA` por otro departamento |
+| Red vial departamental | Misma URL con capa 24 (filtra por recuadro: `geometry=-81.4,-6.4,-79.1,-4.0&geometryType=esriGeometryEnvelope&inSR=4326`) | 145 tramos en el recuadro de Piura |
+| Red vial vecinal | Misma URL con capa 22 | Más de 1000 tramos por departamento: descargar por recuadros más pequeños o usar OpenStreetMap |
+| Puentes | Misma URL con capa 26 | Puntos |
+| Catálogo del servicio | `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_OTRAS_FUENTES/MapServer` | Lista de capas disponibles |
+| Red vial oficial actualizada (shapefile) | MTC: `https://portal.mtc.gob.pe/estadisticas/descarga.html` y `https://portal.mtc.gob.pe/transportes/caminos/normas_carreteras/informacion_espacial.html` | Puede no responder fuera del Perú |
+| Red vial OpenStreetMap | Geofabrik: `https://download.geofabrik.de/south-america/peru.html` (`peru-latest-free.shp.zip`) | Actualizada a diario; filtrar por `fclass` (trunk, primary, secondary) |
+| Escenario de riesgo FEN 2026-2027 | CENEPRED, SIGRID: `https://sigrid.cenepred.gob.pe` | Descarga con sesión iniciada; si solo hay PDF, digitalizar distritos en riesgo alto y muy alto |
+| Puntos críticos en ríos y quebradas | ANA: `https://geosnirh.ana.gob.pe/server/rest/services/ONRH/Puntos_Criticos_2016_2024_STD_PC/MapServer/0` (consulta `.../query?where=1%3D1&outFields=*&outSR=4326&f=geojson`) | Puede no responder fuera del Perú |
+| Anomalía de temperatura del mar | NASA GIBS (URL de la sección 7) | Teselas en vivo, sin descarga |
+| Relieve | `mapbox://mapbox.mapbox-terrain-dem-v1` | Incluido en el token de Mapbox |
+| Estado del FEN | ENFEN: `https://www.gob.pe/institucion/senamhi/colecciones/1308-comunicados-enfen` | Para el texto de contexto, no como capa |
+
+Criterio por defecto para clasificar tramos (se calcula antes, en QGIS): **Crítico** = tramo en zona de riesgo Alto o Muy Alto de CENEPRED y que cruza un cauce o quebrada; **Alto** = solo la zona de riesgo; **Vigilancia** = solo el cruce con un cauce. Superficie sin pavimentar, estado Malo y topografía montañosa son criterios secundarios dentro de cada clase.
+
+## 11. Fuentes y créditos
+
+Barra inferior fija con: fuente de cada capa (por ejemplo «MTC / INGEMMET · CENEPRED · ANA · NASA GIBS»), fecha de consulta y «Elaborado con IA · Curso GeoportalIA – AscendIA». La atribución de Mapbox y OpenStreetMap la muestra el propio mapa: no la ocultes.
+
+## 12. Calidad del código
+
+- Un solo archivo: HTML + `<style>` + `<script>`. Nada de archivos propios externos (salvo los GeoJSON de `DATA_BASE_URL`) ni marcadores como «agrega aquí».
+- Código ordenado en funciones con comentarios breves en español. Extensión objetivo: 600 a 900 líneas.
+- Debe funcionar al abrirse en el navegador y no mostrar errores en la consola.
+
+## 13. Verificación antes de entregar
+
+Revisa que: (a) la versión de Mapbox GL JS y todas las URL estén escritas exactamente como arriba; (b) el token esté en una sola constante y haya aviso si falta; (c) `agregarTodo()` vuelva a poner terreno y capas tras cada `setStyle`; (d) el botón 2D/3D, la exageración, el selector de tema, la fecha, el buscador, la medición y las estadísticas estén conectados a funciones reales; (e) la vista móvil no tape el mapa.
+
+## 14. Formato de la respuesta
+
+- **Si trabajas como agente con acceso a archivos** (DeepSeek Harness, Claude Code u otro): escribe o edita `index.html` en la carpeta del proyecto y responde con tres líneas como máximo: qué asumiste, cómo abrirlo y qué herramientas incluye.
+- **Si trabajas en un chat sin archivos:** escribe el HTML completo en un solo bloque ```html. Si la respuesta se corta por longitud, detente al final de una función completa; cuando el usuario escriba «continúa», sigue exactamente desde esa línea sin repetir lo anterior.
+</script>
+<script type="text/plain" id="reu">---
+name: resumen-de-reuniones
+description: Resume notas o transcripciones de reuniones en acuerdos, tareas y responsables. Úsala cuando el usuario pegue notas de una reunión o pida el resumen de una llamada.
+---
+
+# Resumen de reuniones
+
+## Antes de empezar
+1. Lee todas las notas o la transcripción completa.
+2. Si faltan los nombres de los asistentes, entonces pregunta quién estuvo en la reunión.
+
+## Armar el resumen
+1. Escribe en dos líneas de qué trató la reunión.
+2. Lista los acuerdos tomados, uno por línea.
+3. Crea una tabla de tareas con responsable y fecha.
+4. Si una tarea no tiene fecha, entonces márcala como "sin fecha" en lugar de inventarla.
+
+## Entregar
+1. Muestra el resumen en el chat.
+2. Si el usuario lo pide por correo, entonces redacta el correo con el resumen al final.
+
+Mantén un tono neutro y no agregues opiniones.
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const mdi=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'$1').replace(/`|\*\*/g,'');
+const plainT=t=>String(t||'').replace(/`([^`]+)`/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[`*]/g,'');
+const DEC=/^(?:\*\*)?(si|sí|cuando|en caso de que|if|when)\s+(.+?)(?:\*\*)?(?:,\s*(?:entonces\s+|then\s+)?|:\s+|\s*(?:→|->)\s*|\s+then\s+|\s+entonces\s+)(.+)$/i;
+const LI=/^(\s*)(\d+[.)]|[-*+])\s+(.*)$/;
+
+/* categorías por función */
+const CATS=[
+ {k:'calidad',re:/calidad|verific|revis|prueba|test|control|errores/i,c:'#7b4fd6',t:'#ffffff',l:'Cómo se revisa'},
+ {k:'entrada',re:/entrada|input|pedido|requisit|necesit|antes de|contexto/i,c:'#0f8b8d',t:'#ffffff',l:'Qué necesita'},
+ {k:'entrega',re:/formato|respuesta|entreg|salida|resultado|output/i,c:'#1b1d22',t:'#ffffff',l:'Qué entrega'},
+ {k:'datos',re:/fuente|dato|crédit|credit|referenc|bibliogr/i,c:'#f2c14e',t:'#1b1d22',l:'De dónde salen los datos'},
+ {k:'diseno',re:/identidad|visual|diseñ|estilo|color|distribuci|pantalla|interfaz|tipograf|marca/i,c:'#e0457b',t:'#ffffff',l:'Cómo se ve'},
+ {k:'tecno',re:/tecnolog|librer|stack|dependen|instal|versi|entorno/i,c:'#4757d6',t:'#ffffff',l:'Con qué se construye'},
+ {k:'func',re:/herramient|capa|modo|funci|pestaña|estadíst|mapa|caracter|paso|proceso|armar|flujo|tarea/i,c:'#ff7a1a',t:'#1b1d22',l:'Qué debe hacer'},
+ {k:'gen',re:/.*/,c:'#5b6b7a',t:'#ffffff',l:'Indicaciones'}];
+const catOf=t=>CATS.find(c=>c.re.test(t));
+
+function unq(v){if(/^".*"$/.test(v))return v.slice(1,-1).replace(/\\"/g,'"');if(/^'.*'$/.test(v))return v.slice(1,-1);return v}
+function parse(md){
+ md=String(md||'').replace(/\r\n?/g,'\n');
+ const fm={name:'',description:''};let body=md;
+ const m=md.match(/^\s*---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
+ if(m){body=md.slice(m[0].length);let key=null;
+  for(const l of m[1].split('\n')){const k=l.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+   if(k){key=k[1];if(key in fm){let v=k[2].trim();if(/^[>|][-+]?$/.test(v))v='';fm[key]=unq(v)}}
+   else if(key in fm&&l.trim())fm[key]=(fm[key]?fm[key]+' ':'')+l.trim()}}
+ const root={level:1,title:'',blocks:[],kids:[]};const stack=[root];let title='';
+ const L=body.split('\n');let i=0;const cur=()=>stack[stack.length-1];
+ while(i<L.length){
+  const l=L[i];
+  if(/^\s*```/.test(l)){const lang=l.trim().slice(3).trim();const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;cur().blocks.push({t:'code',lang,text:b.join('\n')});continue}
+  const h=l.match(/^(#{1,6})\s+(.*)$/);
+  if(h){const lv=h[1].length,t=h[2].trim();
+   if(lv===1&&!title&&!root.kids.length){title=t;i++;continue}
+   const node={level:Math.max(2,lv),title:t,blocks:[],kids:[]};
+   while(stack.length>1&&cur().level>=node.level)stack.pop();
+   cur().kids.push(node);stack.push(node);i++;continue}
+  if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+   const cells=rows.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+   cur().blocks.push({t:'table',head:cells[0]||[],rows:cells.slice(1)});continue}
+  if(LI.test(l)){const items=[];let base=null,ord=null;
+   while(i<L.length){const x=L[i];const mm=x.match(LI);
+    if(mm){const ind=mm[1].length;if(base===null){base=ind;ord=/\d/.test(mm[2])}
+     const it={text:mm[3].trim(),sub:[]};
+     if(ind>base&&items.length)items[items.length-1].sub.push(it.text);else items.push(it);i++;continue}
+    if(x.trim()&&/^\s{2,}\S/.test(x)&&items.length){const last=items[items.length-1];if(last.sub.length)last.sub[last.sub.length-1]+=' '+x.trim();else last.text+=' '+x.trim();i++;continue}
+    if(!x.trim()&&i+1<L.length&&LI.test(L[i+1])&&L[i+1].match(LI)[1].length>=base){i++;continue}
+    break}
+   cur().blocks.push({t:'list',ord,items});continue}
+  if(!l.trim()){i++;continue}
+  const b=[l.trim()];i++;
+  while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*```|\s*\|)/.test(L[i])&&!LI.test(L[i]))b.push(L[i++].trim());
+  cur().blocks.push({t:'p',text:b.join(' ')});
+ }
+ if(root.blocks.length){root.kids.unshift({level:2,title:'Introducción',blocks:root.blocks,kids:[],intro:true});root.blocks=[]}
+ const deco=(n,par)=>{const c=catOf(plainT(n.title).replace(/^\d+[.)]\s*/,''));n.cat=c.k==='gen'&&par?par:c;n.kids.forEach(k=>deco(k,n.cat))};
+ root.kids.forEach(k=>deco(k,null));
+ return{fm,title,root};
+}
+function textOf(n){let s=n.title+' ';for(const b of n.blocks){if(b.t==='p')s+=b.text+' ';else if(b.t==='list')b.items.forEach(it=>s+=it.text+' '+it.sub.join(' ')+' ');else if(b.t==='table')[b.head,...b.rows].forEach(r=>s+=r.join(' ')+' ');else s+=b.text+' '}n.kids.forEach(k=>s+=textOf(k));return s}
+function counts(n){const c={step:0,rule:0,dec:0,table:0,code:0};
+ const walk=x=>{for(const b of x.blocks){if(b.t==='list')b.items.forEach(it=>{if(DEC.test(plainT(it.text)))c.dec++;else if(b.ord)c.step++;else c.rule++});else if(b.t==='p'){if(DEC.test(plainT(b.text)))c.dec++;else c.rule++}else if(b.t==='table')c.table++;else c.code++}x.kids.forEach(walk)};walk(n);return c}
+function oneLine(n){
+ if(n.plain)return n.plain;
+ const cands=[];const col=x=>{for(const b of x.blocks){if(b.t==='p')cands.push(b.text);else if(b.t==='list')b.items.forEach(it=>cands.push(it.text))}x.kids.forEach(col)};col(n);
+ const ok=cands.map(c=>plainT(c).replace(/\s+/g,' ').trim()).filter(c=>c.length>24&&!/:$/.test(c)&&!/[{}<>]/.test(c.slice(0,40)));
+ let t=ok[0]||plainT(cands[0]||'').trim();const s=t.match(/^.{24,}?\.(\s|$)/);if(s)t=s[0].trim();
+ return t.length>120?t.slice(0,117).replace(/\s\S*$/,'')+'…':t;
+}
+const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+const chips=c=>[c.step&&pl(c.step,'paso','pasos'),c.rule&&pl(c.rule,'regla','reglas'),c.dec&&pl(c.dec,'decisión','decisiones'),c.table&&`${c.table} ${c.table>1?'tablas':'tabla'}`,c.code&&`${c.code} código`].filter(Boolean);
+
+
+
+/* ---------- SKILL.md de vuelta ---------- */
+const yq=v=>!v?'':(/^[\s>|&*!%@`'"{[#-]|: | #|^\?/.test(v)?'"'+v.replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"':v);
+function extrasOf(md){const m=String(md).replace(/\r\n?/g,'\n').match(/^\s*---\n([\s\S]*?)\n---/);if(!m)return[];const out=[];let k=null;m[1].split('\n').forEach(l=>{const x=l.match(/^([A-Za-z0-9_-]+):/);if(x)k=x[1];if(k&&k!=='name'&&k!=='description')out.push(l)});return out}
+function ser(){
+ const o=['---','name: '+yq(D.fm.name.replace(/\s*\n\s*/g,' ')),'description: '+yq(D.fm.description.replace(/\s*\n\s*/g,' ')),...EXTRA,'---',''];
+ if(D.title)o.push('# '+D.title,'');
+ const blocks=bs=>bs.forEach(b=>{
+  if(b.t==='p')o.push(b.text,'');
+  else if(b.t==='list'){if(!b.items.length)return;b.items.forEach((it,i)=>{o.push((b.ord?(i+1)+'. ':'- ')+it.text);it.sub.forEach(s=>o.push('   - '+s))});o.push('')}
+  else if(b.t==='table'){o.push('| '+b.head.join(' | ')+' |','| '+b.head.map(()=>'---').join(' | ')+' |',...b.rows.map(r=>'| '+b.head.map((_,j)=>r[j]||'').join(' | ')+' |'),'')}
+  else o.push('```'+(b.lang||''),...String(b.text).split('\n'),'```','')});
+ const node=n=>{if(!n.intro)o.push('#'.repeat(n.level)+' '+n.title,'');blocks(n.blocks);n.kids.forEach(node)};
+ D.root.kids.forEach(node);
+ while(o.length&&o[o.length-1]==='')o.pop();return o.join('\n')+'\n';
+}
+
+/* ---------- estado ---------- */
+let D=null,EXTRA=[],ORIG='',MSGS=[],shown=0,playing=true,speed=1,timer=0,filter=null,query='',hist=[],ty='rule',aiMode=false;
+const box=$('#msgs');
+const mName=n=>plainT(n.title).replace(/^\d+[.)]\s*/,'').replace(/\s*\(.*\)\s*$/,'')||'Sin nombre';
+const initials=s=>{const w=s.replace(/[^\p{L}\p{N}\s]/gu,'').split(/\s+/).filter(x=>x.length>2||/^\p{Lu}/u.test(x));return((w[0]||s)[0]+((w[1]||'')[0]||'')).toUpperCase()};
+function members(){return D.root.kids.map((n,i)=>({i,n,name:mName(n),cat:n.cat,ini:initials(mName(n))}))}
+function hhmm(m){const h=Math.floor(m/60)%24,mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')}
+
+/* ---------- mensajes desde la skill ---------- */
+function buildMsgs(){
+ const M=[],MS=members(),nm=(D.fm.name||D.title||'la skill').replace(/[-_]+/g,' ');
+ M.push({type:'day',text:'Hoy'});
+ M.push({type:'sys',text:`Se creó el grupo «${nm}». Cada miembro es una parte de la skill.`});
+ const desc=D.fm.description||'';
+ M.push({type:'pin',text:desc||'Esta skill no tiene descripción: Claude no sabrá cuándo usarla.'});
+ MS.forEach(m=>{
+  const who=m;
+  M.push({type:'intro',who,text:`Hola, soy ${m.name}. Lo mío es ${m.cat.l.toLowerCase()}.`});
+  const emit=(node,sub)=>{
+   if(sub)M.push({type:'sep',text:mName(node),who});
+   node.blocks.forEach((b,bi)=>{
+    if(b.t==='p')M.push({type:DEC.test(plainT(b.text))?'dec':'txt',who,ref:{node,bi},text:b.text});
+    else if(b.t==='list')b.items.forEach((it,ii)=>M.push({type:DEC.test(plainT(it.text))?'dec':(b.ord?'step':'txt'),who,ref:{node,bi,ii},text:it.text,sub:it.sub,num:ii+1}));
+    else if(b.t==='table')M.push({type:'table',who,ref:{node,bi},b});
+    else M.push({type:'code',who,ref:{node,bi},b});
+   });
+   if(!node.blocks.length&&!node.kids.length&&!sub)M.push({type:'txt',who,ref:null,text:'Todavía no tengo nada que decir. Escríbeme algo desde abajo.',ghost:true});
+   node.kids.forEach(k=>emit(k,true));
+  };
+  emit(m.n,false);
+ });
+ const done=M.filter(x=>x.who).length;
+ M.push({type:'sys',text:`Fin de la conversación: ${MS.length} miembros y ${done} mensajes.`});
+ let t=9*60;M.forEach(x=>{if(x.who||x.type==='pin'){t+=x.type==='intro'?2:1;x.time=hhmm(t)}});
+ return M;
+}
+function decParts(t){const raw=String(t);const p=raw.split(/,\s*(?:entonces|then)\s+|\s+entonces\s+/i);const m=plainT(raw).match(DEC);
+ return p.length>1?{c:p[0].replace(/^(?:\*\*)?(si|sí|cuando|en caso de que|if|when)\s+/i,''),t:p.slice(1).join(', ')}:{c:m?m[2]:raw,t:m?m[3]:''}}
+function msgHTML(m,i,prev){
+ if(m.type==='day')return `<div class="day">${esc(m.text)}</div>`;
+ if(m.type==='sys')return `<div class="sys">${esc(m.text)}</div>`;
+ if(m.type==='pin')return `<div class="pin"><b>Descripción del grupo · cuándo se usa la skill</b>${mdi(m.text)}<div class="meta">${m.time}</div></div>`;
+ if(m.type==='sep')return `<div class="sep">${esc(m.text)}</div>`;
+ const w=m.who,cont=prev&&prev.who===w&&prev.type!=='sep'&&!filter;
+ const style=`--c:${w.cat.c};--t:${w.cat.t};--c2:${w.cat.c}`;
+ let body='';
+ if(m.type==='intro')body=`<div class="txt">${esc(m.text)}</div>`;
+ else if(m.type==='txt')body=`<div class="txt">${mdi(m.text)}${m.sub&&m.sub.length?`<ul>${m.sub.map(s=>`<li>${mdi(s)}</li>`).join('')}</ul>`:''}</div>`;
+ else if(m.type==='step')body=`<span class="stepb">Paso ${m.num}</span><div class="txt">${mdi(m.text)}${m.sub&&m.sub.length?`<ul>${m.sub.map(s=>`<li>${mdi(s)}</li>`).join('')}</ul>`:''}</div>`;
+ else if(m.type==='dec'){const d=decParts(m.text);body=`<div class="decc"><small>Decisión</small><div class="q">¿${mdi(d.c)}?</div><div class="opt"><i class="y"></i><span><b>Sí:</b> ${mdi(d.t)}</span></div><div class="opt"><i></i><span><b>No:</b> sigue con lo de siempre</span></div></div>`}
+ else if(m.type==='table'){const b=m.b;body=`<div class="doc"><span class="ic">TABLA</span><div><b>${esc(b.head.slice(0,3).join(' · '))}</b><small>${b.rows.length} filas · ${b.head.length} columnas</small></div><button class="acts-in btnmini" type="button" data-tab="${i}" style="min-height:34px;border-radius:999px;border:1px solid var(--line);background:var(--side);padding:0 12px;font-weight:800;font-size:13px">Ver tabla</button></div>`}
+ else if(m.type==='code')body=`<pre>${esc(m.b.text)}</pre>`;
+ const editable=m.ref&&(m.type==='txt'||m.type==='step'||m.type==='dec');
+ const acts=editable?`<span class="acts"><button type="button" data-ed="${i}">Editar</button><button type="button" class="del" data-del="${i}">Borrar</button></span>`:(m.ref&&(m.type==='code'||m.type==='table')?`<span class="acts">${m.type==='code'?`<button type="button" data-cp="${i}">Copiar</button>`:''}<button type="button" class="del" data-del="${i}">Borrar</button></span>`:'');
+ return `<div class="msg${cont?' cont':''}${m.mine?' mine':''}" data-i="${i}" style="${style}"><span class="av" aria-hidden="true">${esc(w.ini)}</span><div class="bub">${acts}${cont?'':`<span class="who">${esc(w.name)}${m.mine?'<span class="badge">nuevo</span>':''}</span>`}${body}<div class="meta">${m.edited?'<em>editado</em>':''}${m.time||''}<span class="tk">✓✓</span></div></div></div>`;
+}
+function visible(){return MSGS.map((m,i)=>[m,i]).slice(0,shown).filter(([m])=>{
+ if(filter!=null&&!(m.who&&m.who.i===filter))return m.type==='pin';
+ if(query){const tx=(m.text||'')+(m.b?(m.b.text||'')+(m.b.head||[]).join(' ')+(m.b.rows||[]).flat().join(' '):'')+(m.who?m.who.name:'');return plainT(tx).toLowerCase().includes(query)}
+ return true})}
+function render(keep){
+ const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80,prevTop=box.scrollTop;
+ const V=visible();let prev=null;
+ box.innerHTML=V.map(([m,i])=>{const h=msgHTML(m,i,prev);prev=m;return h}).join('')+(typingHTML||'');
+ if(keep)box.scrollTop=prevTop;else if(atBottom||!playing)box.scrollTop=box.scrollHeight;
+ sidebar();status();
+}
+let typingHTML='';
+
+/* ---------- reproducción ---------- */
+function step(){
+ clearTimeout(timer);if(!playing||shown>=MSGS.length){typingHTML='';if(shown>=MSGS.length){playing=false;playBtn()}render();return}
+ const m=MSGS[shown];
+ if(m.who&&!RM.matches){
+  typingHTML=`<div class="typing" style="--c:${m.who.cat.c};--t:${m.who.cat.t}"><span class="av">${esc(m.who.ini)}</span><div class="bub"><span class="dots"><i></i><i></i><i></i></span>${esc(m.who.name)} está escribiendo</div></div>`;
+  render();
+  const len=plainT(m.text||'').length;
+  timer=setTimeout(()=>{typingHTML='';shown++;render();pop(m);timer=setTimeout(step,260/speed)},Math.min(1600,380+len*9)/speed);
+ }else{shown++;render();timer=setTimeout(step,300/speed)}
+}
+function playBtn(){$('#play span').textContent=playing?'Pausa':(shown>=MSGS.length?'Repetir':'Seguir');$('#play svg').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4.5v15l13-7.5z"/>'}
+$('#play').addEventListener('click',()=>{audioInit();if(shown>=MSGS.length&&!playing){shown=0}playing=!playing;playBtn();if(playing)step();else{clearTimeout(timer);typingHTML='';render()}});
+$('#speed').addEventListener('click',e=>{speed=speed===1?2:speed===2?4:1;e.currentTarget.textContent=speed+'×'});
+$('#skip').addEventListener('click',()=>{clearTimeout(timer);typingHTML='';shown=MSGS.length;playing=false;playBtn();render();box.scrollTop=box.scrollHeight});
+box.addEventListener('scroll',()=>{const far=box.scrollHeight-box.scrollTop-box.clientHeight>200;$('#newp').classList.toggle('on',far&&playing)});
+$('#newp').addEventListener('click',()=>{box.scrollTop=box.scrollHeight});
+
+/* ---------- barra lateral y estado ---------- */
+function sidebar(){
+ const MS=members();const cnt=MS.map(m=>MSGS.filter(x=>x.who&&x.who.i===m.i&&x.type!=='intro').length);
+ const unread=MS.map(m=>MSGS.slice(shown).filter(x=>x.who&&x.who.i===m.i).length);
+ $('#mems').innerHTML=MS.map((m,k)=>`<button type="button" class="mem${filter===m.i?' on':''}" data-m="${m.i}" style="--c:${m.cat.c};--t:${m.cat.t}"><span class="av">${esc(m.ini)}</span><span class="nm"><b>${esc(m.name)}</b><small>${esc(m.cat.l)}</small></span><span class="cnt${unread[k]?' un':''}" title="${unread[k]?unread[k]+' sin leer':cnt[k]+' mensajes'}">${unread[k]||cnt[k]}</span></button>`).join('');
+ const nm=(D.fm.name||D.title||'Skill').replace(/[-_]+/g,' ');
+ $('#gname').textContent=nm;$('#cname').textContent=nm;$('#gcount').textContent=`${MS.length} miembros`;
+ const sel=$('#as'),v=sel.value;sel.innerHTML=MS.map(m=>`<option value="${m.i}">${esc(m.name)}</option>`).join('');if(v&&MS[v])sel.value=v;
+}
+function status(){const MS=members();$('#cstatus').textContent=typingHTML?(MSGS[shown]&&MSGS[shown].who?MSGS[shown].who.name+' está escribiendo…':''):MS.map(m=>m.name).join(', ')}
+$('#mems').addEventListener('click',e=>{const b=e.target.closest('.mem');if(!b)return;const i=+b.dataset.m;filter=filter===i?null:i;$('#filt').classList.toggle('on',filter!=null);$('#ftxt').textContent=filter!=null?'Solo '+members()[i].name:'';if(filter!=null)$('#as').value=String(i);closeSide();render();box.scrollTop=0});
+$('#fclear').addEventListener('click',()=>{filter=null;$('#filt').classList.remove('on');render()});
+$('#q').addEventListener('input',e=>{query=e.target.value.trim().toLowerCase();render()});
+function openSide(){$('#side').classList.add('open');$('#scrim').classList.add('on')}
+function closeSide(){$('#side').classList.remove('open');$('#scrim').classList.remove('on')}
+$('#menu').addEventListener('click',openSide);$('#sclose').addEventListener('click',closeSide);$('#scrim').addEventListener('click',closeSide);
+
+/* ---------- editar la skill desde el chat ---------- */
+function snapshot(){hist.push(ser());if(hist.length>60)hist.shift()}
+function rebuild(flashKey){
+ const md=ser();const keepShown=shown>=MSGS.length;D=parse(md);MSGS=buildMsgs();
+ if(keepShown||!playing)shown=MSGS.length;else shown=Math.min(shown,MSGS.length);
+ render(true);save(md);
+ if(flashKey!=null){const idx=MSGS.findIndex(flashKey);if(idx>=0){shown=Math.max(shown,idx+1);render(true);const el=box.querySelector(`.msg[data-i="${idx}"]`);if(el){el.classList.add('flash');el.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'})}}}
+}
+function save(md){try{localStorage.setItem('chat-md',md)}catch(e){}}
+box.addEventListener('click',e=>{
+ const msg=e.target.closest('.msg');
+ const ed=e.target.closest('[data-ed]'),del=e.target.closest('[data-del]'),cp=e.target.closest('[data-cp]'),tb=e.target.closest('[data-tab]');
+ if(ed){startEdit(+ed.dataset.ed);return}
+ if(del){remove(+del.dataset.del);return}
+ if(cp){const m=MSGS[+cp.dataset.cp];try{navigator.clipboard.writeText(m.b.text).then(()=>toast('Código copiado'),()=>toast('No se pudo copiar'))}catch(_){}return}
+ if(tb){showTable(MSGS[+tb.dataset.tab]);return}
+ if(msg&&!e.target.closest('.ed')){box.querySelectorAll('.msg.show').forEach(x=>x!==msg&&x.classList.remove('show'));msg.classList.toggle('show')}
+});
+function startEdit(i){
+ const m=MSGS[i];const el=box.querySelector(`.msg[data-i="${i}"] .bub`);if(!el)return;
+ const cur=m.type==='dec'?m.text:m.text;
+ el.querySelector('.acts')?.remove();
+ const body=el.querySelector('.txt,.decc');
+ const wrap=document.createElement('div');wrap.className='ed';wrap.innerHTML=`<textarea aria-label="Editar mensaje">${esc(cur)}</textarea><div class="row"><button type="button" class="no">Cancelar</button><button type="button" class="ok">Guardar</button></div>`;
+ body.replaceWith(wrap);const ta=wrap.querySelector('textarea');ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+ wrap.querySelector('.no').onclick=()=>render(true);
+ const okf=()=>{const v=ta.value.trim();if(!v){remove(i);return}if(v===cur){render(true);return}
+  snapshot();const r=m.ref,b=r.node.blocks[r.bi];if(r.ii!=null)b.items[r.ii].text=v;else b.text=v;
+  const key=x=>x.text===v&&x.who&&x.who.name===m.who.name;rebuild(key);
+  const j=MSGS.findIndex(key);if(j>=0)MSGS[j].edited=true;render(true);toast('Mensaje editado: la skill se actualizó','Deshacer')};
+ wrap.querySelector('.ok').onclick=okf;
+ ta.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.shiftKey){ev.preventDefault();okf()}if(ev.key==='Escape')render(true)});
+}
+function remove(i){
+ const m=MSGS[i];if(!m||!m.ref)return;snapshot();const r=m.ref,bs=r.node.blocks;
+ if(r.ii!=null){bs[r.bi].items.splice(r.ii,1);if(!bs[r.bi].items.length)bs.splice(r.bi,1)}else bs.splice(r.bi,1);
+ rebuild();toast('Mensaje borrado de la skill','Deshacer');
+}
+function undo(){if(!hist.length){toast('Nada que deshacer');return}const md=hist.pop();D=parse(md);MSGS=buildMsgs();shown=MSGS.length;render(true);save(md);toast('Deshecho')}
+$('#undo').addEventListener('click',undo);
+$('#tact').addEventListener('click',()=>{if($('#tact').textContent==='Deshacer')undo()});
+
+/* compositor */
+document.querySelectorAll('.chip[data-ty]').forEach(c=>c.addEventListener('click',()=>{ty=c.dataset.ty;aiMode=false;$('#aiTog').classList.remove('on');document.querySelectorAll('.chip[data-ty]').forEach(x=>x.classList.toggle('on',x===c));
+ $('#tx').placeholder=ty==='rule'?'Escribe una regla nueva para la skill…':ty==='step'?'Escribe el siguiente paso, en orden…':'Si <algo pasa>, entonces <qué hacer>';$('#tx').focus()}));
+const tx=$('#tx');tx.addEventListener('input',()=>{tx.style.height='auto';tx.style.height=Math.min(140,tx.scrollHeight)+'px'});
+tx.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#comp').requestSubmit()}});
+$('#comp').addEventListener('submit',async e=>{
+ e.preventDefault();let v=tx.value.trim();if(!v)return;audioInit();
+ if(aiMode){await askClaude(v);return}
+ const MS=members(),who=MS[+$('#as').value]||MS[0];if(!who){toast('Agrega primero un miembro');return}
+ if(ty==='dec'&&!DEC.test(v)){v='Si '+v.replace(/^si\s+/i,'');if(!/entonces/i.test(v))v+=', entonces avisa al usuario'}
+ snapshot();const n=who.n,ord=ty==='step';
+ let b=[...n.blocks].reverse().find(x=>x.t==='list'&&!!x.ord===ord);
+ if(!b){b={t:'list',ord,items:[]};n.blocks.push(b)}
+ b.items.push({text:v,sub:[]});
+ tx.value='';tx.style.height='';
+ rebuild(x=>x.text===v&&x.who&&x.who.i===who.i);
+ const j=MSGS.findIndex(x=>x.text===v&&x.who&&x.who.i===who.i);if(j>=0){MSGS[j].mine=true;MSGS[j].time=hhmm(new Date().getHours()*60+new Date().getMinutes());render(true);box.querySelector(`.msg[data-i="${j}"]`)?.scrollIntoView({block:'center'})}
+ pop({});toast(`${who.name} agregó ${ty==='rule'?'una regla':ty==='step'?'un paso':'una decisión'} a la skill`,'Deshacer');
+});
+$('#addm').addEventListener('submit',e=>{e.preventDefault();const v=$('#newm').value.trim();if(!v)return;snapshot();
+ const n={level:2,title:v,blocks:[],kids:[],cat:catOf(v)};D.root.kids.push(n);$('#newm').value='';
+ rebuild(x=>x.type==='intro'&&x.who.name===mName(n));$('#as').value=String(D.root.kids.length-1);closeSide();toast(`${v} se unió al grupo`,'Deshacer')});
+
+/* tabla y SKILL.md */
+function showTable(m){const b=m.b;$('#mbody').innerHTML=`<h2>Tabla de ${esc(m.who.name)}</h2><div class="tw" style="--c:${m.who.cat.c};--t:${m.who.cat.t}"><table><thead><tr>${b.head.map(c=>`<th>${mdi(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r=>`<tr>${b.head.map((_,j)=>`<td>${mdi(r[j]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="row"><button class="btn go" type="button" data-mclose>Cerrar</button></div>`;$('#modal').hidden=false;$('#mbody .btn').focus()}
+document.addEventListener('click',e=>{if(e.target.closest('[data-mclose]')||e.target.id==='modal')$('#modal').hidden=true});
+function showMd(){const md=ser(),L=md.split('\n'),O=new Set(ORIG.split('\n'));$('#lines').innerHTML=L.map((t,i)=>`<div class="ln${!O.has(t)&&t.trim()?' ch':''}${/^#/.test(t)?' h':''}"><i>${i+1}</i><span>${esc(t)||' '}</span></div>`).join('');$('#drawer').classList.add('open');$('#dclose').focus()}
+$('#showmd').addEventListener('click',()=>{closeSide();showMd()});$('#dclose').addEventListener('click',()=>$('#drawer').classList.remove('open'));
+const copyMd=()=>{try{navigator.clipboard.writeText(ser()).then(()=>toast('SKILL.md copiado'),()=>{showMd();toast('Selecciona el texto y cópialo')})}catch(_){showMd()}};
+$('#copy').addEventListener('click',copyMd);$('#dcopy').addEventListener('click',copyMd);
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').hidden=true;$('#drawer').classList.remove('open');closeSide()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input,textarea')){e.preventDefault();undo()}});
+
+/* sonido */
+let AC=null;function audioInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function pop(m){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(m&&m.type==='intro'?660:880,t);o.frequency.exponentialRampToValueAtTime(m&&m.type==='intro'?990:1320,t+.06);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.05,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.15)}
+let tt=0;function toast(m,a){$('#tmsg').textContent=m;$('#tact').textContent=a||'';$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),3200)}
+
+/* ---------- Claude dentro del chat (solo en Claude) ---------- */
+let SM=null;
+async function askClaude(req){
+ $('#aist').textContent='Claude está leyendo el grupo…';
+ const prompt=`Eres un editor de skills de Claude (archivos SKILL.md). Aplica el pedido del usuario y devuelve la skill completa modificada. Conserva el bloque inicial --- con name y description ---, las secciones con "## ", los pasos como lista numerada, las reglas como lista con "- ", las decisiones como "Si <condición>, entonces <acción>". Cambia solo lo que se pide y mantén el idioma. Responde solo JSON: {"md":"<skill completa>","resumen":"<una frase corta en español de lo que cambiaste>"}\n\nPedido: ${req}\n\nSkill actual:\n${ser()}`;
+ try{const r=await SM.json(prompt,{modelTier:'default'});if(!r||typeof r.md!=='string'||!r.md.trim())throw{message:'respuesta vacía'};
+  snapshot();EXTRA=extrasOf(r.md);D=parse(r.md);MSGS=buildMsgs();
+  const who={i:-1,name:'Claude',ini:'C',cat:{c:'#ff6a3d',t:'#fff',l:'asistente'}};
+  MSGS.splice(MSGS.length-1,0,{type:'txt',who,text:`Listo. ${String(r.resumen||'Apliqué el cambio.')}`,time:hhmm(new Date().getHours()*60+new Date().getMinutes())});
+  shown=MSGS.length;render();save(ser());tx.value='';$('#aist').textContent='';toast('Claude cambió la skill','Deshacer');
+ }catch(e){$('#aist').textContent=e&&e.code==='rate_limited'?'Claude está ocupado, intenta en un momento.':'No se pudo aplicar el cambio.';if(e&&e.code==='not_granted'){$('#aiTog').hidden=true;aiMode=false}}
+}
+(async()=>{
+ if(!window.claude||!window.claude.use)return;
+ const [sm,dc]=await Promise.all([window.claude.use('sample').catch(()=>null),window.claude.use('dictation').catch(()=>null)]);
+ if(sm){SM=sm;const b=$('#aiTog');b.hidden=false;b.addEventListener('click',()=>{aiMode=!aiMode;b.classList.toggle('on',aiMode);document.querySelectorAll('.chip[data-ty]').forEach(x=>x.classList.toggle('on',!aiMode&&x.dataset.ty===ty));tx.placeholder=aiMode?'Pídele a Claude un cambio: «agrega una regla para validar el sistema de coordenadas»':'Escribe una regla nueva para la skill…';tx.focus()})}
+ if(dc){const mic=$('#mic');mic.hidden=false;let on=false,base='';
+  dc.onPartial(({text})=>{tx.value=(base+' '+text).trim()});dc.onFinal(({text})=>{base=(base+' '+text).trim();tx.value=base});
+  dc.onState(({state})=>{on=state==='listening';mic.classList.toggle('on',on)});
+  mic.addEventListener('click',()=>{if(on){dc.stop().catch(()=>{});return}base=tx.value.trim();dc.start().catch(e=>{if(e&&e.code==='not_granted')mic.hidden=true})});}
+})();
+
+/* ---------- cargar ---------- */
+function load(md,replay=true){
+ ORIG=md;EXTRA=extrasOf(md);D=parse(md);hist=[];filter=null;query='';$('#q').value='';$('#filt').classList.remove('on');
+ MSGS=buildMsgs();save(md);clearTimeout(timer);typingHTML='';
+ if(replay&&!RM.matches){shown=0;playing=true;playBtn();step()}else{shown=MSGS.length;playing=false;playBtn();render()}
+}
+const sample=id=>$('#'+id).textContent.replace(/^\n/,'');
+$('#ej').addEventListener('change',e=>{load(sample(e.target.value));toast('Grupo nuevo')});
+$('#open').addEventListener('click',()=>$('#file').click());
+async function readFile(f){if(!f)return;load(await f.text());toast('Abriste '+f.name)}
+$('#file').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
+addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('drop-on')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop-on')});
+addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();document.body.classList.remove('drop-on');readFile(e.dataTransfer.files[0])});
+$('#pastebtn').addEventListener('click',()=>{$('#paste').hidden=false;$('#pastetx').value='';$('#pastetx').focus()});
+$('#pcancel').addEventListener('click',()=>$('#paste').hidden=true);
+$('#pok').addEventListener('click',()=>{const v=$('#pastetx').value.trim();if(!v)return;$('#paste').hidden=true;load(v);toast('Grupo nuevo')});
+
+const HOT=window.claude?.hot;
+HOT?.snapshot?.(()=>({md:D?ser():''}));
+const start=d=>{let md=d&&d.md,saved=!!md;if(!md){try{md=localStorage.getItem('chat-md');saved=!!md}catch(e){}}load(md||sample('geo'),!saved)};
+HOT?.ready?HOT.ready(start):start(HOT?.data??{});
+}
+</script>
+</body>
+</html>
