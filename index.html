@@ -256,6 +256,8 @@ input[type=file]{display:none}
 #peek pre{margin:0;font:13px/1.5 "Overpass Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--code);color:var(--codeink);padding:10px 12px;border-radius:10px;max-height:260px;overflow:hidden}
 #peek code{font:.88em "Overpass Mono",monospace;background:light-dark(#13242e12,#ffffff1a);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
 #peek .then code{background:#13242e14}
+.lbl code,.fork code{font:.86em/1.3 "Overpass Mono",monospace;background:light-dark(#13242e14,#ffffff1f);padding:0 4px;border-radius:4px;overflow-wrap:anywhere}
+.fork code{background:#13242e14}
 #peek .hint{margin-top:10px;font-size:13px;color:var(--soft)}
 @keyframes peekin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 /* barra de Claude */
@@ -670,13 +672,14 @@ function layout(){
 const mid=d=>{const n=d.match(/-?[\d.]+/g).map(Number);return{x:(n[0]+3*n[2]+3*n[4]+n[6])/8,y:(n[1]+3*n[3]+3*n[5]+n[7])/8}};
 const PLUSI='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v11M2.5 8h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
+function mdi(t){return esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`|\*\*/g,'')}
 function pinHTML(n){
  const lab={step:V().step+' '+n._n,dec:V().dec+' '+n._n,note:V().note,code:V().code}[n.type];
  const sym={step:n._n,dec:'?',note:'i',code:'&lt;/&gt;'}[n.type];
  const txt=n.type==='dec'?'¿'+(n.cond||'condición')+'?':n.type==='code'?(n.text||'').split('\n')[0]:(n.text||'Toca para escribir');
  const aria=`${lab}: ${n.type==='dec'?n.cond:n.text}`;
- let h=`<button class="pin" type="button" aria-label="${esc(aria)}. Arrastra para mover, toca para editar"><i></i><b>${sym}</b></button><div class="lbl"><small>${lab}</small><span>${esc(txt)}</span></div>`;
- if(n.type==='dec')h+=`<div class="fork"><small>${V().fork}</small><span>${esc(n.then)||'…'}</span></div>`;
+ let h=`<button class="pin" type="button" aria-label="${esc(aria)}. Arrastra para mover, toca para editar"><i></i><b>${sym}</b></button><div class="lbl"><small>${lab}</small><span>${n.type==='code'?esc(txt):mdi(txt)}</span></div>`;
+ if(n.type==='dec')h+=`<div class="fork"><small>${V().fork}</small><span>${mdi(n.then)||'…'}</span></div>`;
  return h;
 }
 function drawMap(skipId){
@@ -930,7 +933,7 @@ function showPeek(stop){
  const id=stop.dataset.id,n=find(id);if(!n||D||walking||editing){hidePeek();return}
  if(peekId===id&&!peek.hidden)return;peekId=id;
  const lab={step:V().step+' '+n._n,dec:V().dec+' '+n._n,note:V().note,code:V().code}[n.type];
- let body;const md=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+ let body;const md=mdi;
  if(n.type==='dec')body=`<p class="if">¿${md(n.cond)||'…'}?</p><div class="then"><b>${esc(V().fork)}</b>${md(n.then)||'…'}</div>`;
  else if(n.type==='code')body=`<pre>${esc(n.text)}</pre>`;
  else body=`<p>${md(n.text)||'Sin texto todavía'}</p>`;
