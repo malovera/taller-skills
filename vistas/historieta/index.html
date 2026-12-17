@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Historieta de la skill</title>
+<meta name="claude:search" content="Visor de skills (archivos SKILL.md) que cuenta la skill como una historieta: un pequeño explorador en pixel art, turquesa con bufanda naranja, recorre viñetas donde cada sección es una escena con su globo de diálogo, carteles con las reglas y globos de pensamiento con las decisiones. Se toca una viñeta para leer el texto real detrás. Parecido a un cómic o una tira de prensa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#fff8e8,#1a1714);--dots:light-dark(#f0d9a8,#2a2420);--ink:light-dark(#16181d,#f3efe6);--soft:light-dark(#5a5650,#b7b0a4);--panel:light-dark(#ffffff,#24211d);--line:#16181d;--sh:#16181d;--yell:#ffd23f;--teal:#2bb5a8;--orng:#ff8a3d;--card:light-dark(#ffffff,#24211d);--code:#16181d;--codeink:#f3efe6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--paper);background-image:radial-gradient(var(--dots) 1.3px,transparent 1.6px);background-size:14px 14px;color:var(--ink);font:16px/1.5 "Overpass",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orng);outline-offset:3px}
+.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.in{max-width:1240px;margin:auto}
+svg.px{shape-rendering:crispEdges;display:block}
+
+/* portada */
+header{padding-block:26px 10px}
+.cover{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 26px;align-items:center;background:var(--teal);border:4px solid var(--line);border-radius:6px;box-shadow:8px 8px 0 var(--sh);padding:20px 24px;color:#0c2b28;position:relative;overflow:hidden}
+.cover::before{content:"";position:absolute;inset:0;background:radial-gradient(#ffffff33 1.5px,transparent 2px);background-size:12px 12px;pointer-events:none}
+.cover>*{position:relative}
+.hero{width:120px;animation:bob 1.6s steps(2) infinite}
+.kick{font:800 14px "Overpass",sans-serif;margin:0 0 2px}
+h1{font:400 clamp(34px,5vw,58px)/1 "Bangers","Overpass",sans-serif;letter-spacing:.02em;margin:0 0 6px;color:#fff;-webkit-text-stroke:2px #0c2b28;paint-order:stroke fill;text-shadow:3px 3px 0 #0c2b28}
+.cover p.sub{margin:0;font-size:17px;max-width:60ch}
+.cover p.sub b{font-weight:800}
+.tools{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:3px solid var(--line);border-radius:999px;background:#fff;color:#16181d;box-shadow:3px 3px 0 var(--sh);font-weight:800;font-size:15px;line-height:1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--sh)}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--sh)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.go{background:var(--orng)}
+.btn[hidden]{display:none}
+.sel{position:relative;display:inline-flex}
+.sel select{appearance:none;-webkit-appearance:none;padding:0 46px 0 18px}
+.sel::after{content:"";position:absolute;right:20px;top:50%;width:8px;height:8px;border-right:3px solid #16181d;border-bottom:3px solid #16181d;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+input[type=file]{display:none}
+
+@media(max-width:520px){.hero{width:84px}}
+#aist{margin:10px 0 0;font-size:14px;font-weight:700;color:var(--soft)}
+#aist:empty{display:none}
+
+/* página de historieta */
+main{padding-block:22px 60px}
+.page{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;grid-auto-flow:dense}
+@media(max-width:980px){.page{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.page{grid-template-columns:minmax(0,1fr)}}
+.panel{position:relative;border:4px solid var(--line);border-radius:4px;background:var(--bgc);box-shadow:6px 6px 0 var(--sh);padding:0;text-align:left;color:#16181d;display:flex;flex-direction:column;min-height:330px;overflow:hidden;transform:rotate(var(--rot));transition:transform .18s cubic-bezier(.2,.9,.3,1.4),box-shadow .18s;animation:pin .5s cubic-bezier(.2,.9,.3,1.3) backwards;animation-delay:var(--d)}
+.panel.wide{grid-column:span 2}
+@media(max-width:620px){.panel.wide{grid-column:auto}}
+.panel:hover{transform:rotate(0) translateY(-4px) scale(1.01);box-shadow:9px 10px 0 var(--sh);z-index:2}
+.panel:hover .mascot{animation:hop .5s ease}
+.cap{align-self:flex-start;background:var(--yell);border-right:4px solid var(--line);border-bottom:4px solid var(--line);padding:6px 12px 4px;font-weight:800;font-size:14px;line-height:1.25;max-width:85%;z-index:2}
+.cap small{display:block;font-size:12px;font-weight:700;opacity:.75}
+.scene{position:relative;flex:1;min-height:290px}
+.floor{position:absolute;left:0;right:0;bottom:0;height:46px;background:var(--fl);border-top:4px solid var(--line)}
+.mascot{position:absolute;left:18px;bottom:22px;width:96px;z-index:3}
+.prop{position:absolute;left:122px;bottom:30px;width:58px;z-index:3}
+.bub{position:absolute;right:14px;top:12px;left:14px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;background:#fff;border:3px solid var(--line);border-radius:18px;padding:10px 13px 8px;font-size:15px;line-height:1.38;font-weight:600;z-index:4;box-shadow:3px 3px 0 #16181d33}
+.bubw{position:absolute;left:14px;right:14px;top:12px;z-index:4}
+.bubw .bub{position:relative;left:auto;right:auto;top:auto}
+.bubw::after{content:"";position:absolute;left:58px;bottom:-15px;width:18px;height:18px;background:#fff;border-right:3px solid var(--line);border-bottom:3px solid var(--line);transform:skewX(30deg);z-index:5}
+.bub.think{border-radius:30px;border-style:solid}
+.bubw.think::after{display:none}.bubw.think::before{content:'';position:absolute;left:56px;bottom:-22px;width:14px;height:14px;border:3px solid var(--line);border-radius:50%;background:#fff;box-shadow:-6px 12px 0 -2px #fff,-6px 12px 0 1px var(--line)}
+.unused::after{width:12px;height:12px;border:3px solid var(--line);border-radius:50%;left:-18px;bottom:6px;transform:none;box-shadow:-10px 10px 0 -3px #fff,-10px 10px 0 0 var(--line)}
+.bub b{font-weight:800}
+.notes{position:absolute;left:196px;right:14px;bottom:56px;justify-content:flex-end;display:flex;flex-wrap:wrap;gap:8px;z-index:2;align-items:flex-end}
+.note{background:var(--nc,#fff3a6);border:2px solid var(--line);padding:5px 8px 3px;font-size:12.5px;font-weight:700;line-height:1.25;max-width:150px;transform:rotate(var(--r));box-shadow:2px 2px 0 #16181d55}
+.note.more{background:#fff}
+.tdec{position:absolute;left:196px;right:14px;bottom:58px;background:#fff;border:3px solid var(--line);border-radius:26px;padding:8px 12px 6px;font-size:13.5px;line-height:1.3;z-index:4}
+.tdec b{display:block;font-size:12px;color:#b00f68}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px 7px;border-top:4px solid var(--line);background:#fff;font-size:13px;font-weight:800}
+.foot span:last-child{color:#b00f68}
+.panel.seen .foot span:first-child::after{content:" ✓";color:#1f8a5b}
+@media(max-width:620px){.mascot{width:78px}.prop{left:98px;width:46px}.notes,.tdec{left:156px}}
+@media(max-width:400px){.notes{display:none}.tdec{font-size:12.5px}}
+@media(max-width:620px){.scene{min-height:250px}.panel{min-height:0}}
+.panel.big .bub{font-size:16px}
+.panel.end{--bgc:#ffd23f}
+.panel.now{outline:6px solid var(--orng);outline-offset:4px}
+
+@keyframes pin{from{opacity:0;transform:translateY(24px) rotate(var(--rot)) scale(.94)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes hop{30%{transform:translateY(-14px)}60%{transform:translateY(0)}80%{transform:translateY(-4px)}}
+.mascot.idle{animation:bob 1.4s steps(2) infinite;animation-delay:var(--d)}
+
+/* lector */
+#reader{position:fixed;inset:0;z-index:50;background:#16181dcc;display:grid;place-items:center;padding:16px}
+#reader[hidden]{display:none}
+.sheet{width:min(860px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--paper);border:4px solid var(--line);border-radius:6px;box-shadow:8px 8px 0 #000;animation:pin .3s ease}
+.shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--bgc);border-bottom:4px solid var(--line);color:#16181d}
+.shead svg{width:56px;flex:none}
+.shead h2{margin:0;font:400 clamp(24px,3vw,32px)/1.05 "Bangers","Overpass",sans-serif;letter-spacing:.02em}
+.shead p{margin:2px 0 0;font-size:14px;font-weight:700}
+.shead .x{margin-left:auto}
+.sbody{padding:18px 18px 8px;display:grid;gap:20px}
+.snav{display:flex;justify-content:space-between;gap:10px;padding:14px 18px 18px;flex-wrap:wrap}
+.blk h3{margin:0 0 10px;font-size:15px;font-weight:800;color:var(--soft);display:flex;align-items:center;gap:8px}
+.blk h3 i{width:12px;height:12px;border-radius:3px;background:var(--c);border:2px solid var(--line)}
+.para{margin:0;font-size:17px;max-width:72ch}
+.rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.rule{background:var(--card);border:3px solid var(--line);border-radius:10px;padding:12px 14px 10px;font-size:16px;line-height:1.5;box-shadow:3px 3px 0 var(--sh)}
+.rule ul,.step ul{margin:8px 0 0;padding-left:20px;font-size:15px;color:var(--soft)}
+.rule.dec2,.rule.dec,.step.dec{background:light-dark(#fff6d6,#2c2716)}
+.ifc{display:block;font-weight:800}
+.thn{display:block;margin-top:6px;padding:8px 10px;border-radius:10px;background:var(--card);border:2px dashed var(--line)}
+.thn b{font-size:13px;color:#b00f68;display:block}
+.steps{list-style:none;margin:0;padding:0;display:grid;counter-reset:s}
+.step{position:relative;padding:0 0 16px 52px;font-size:16px;line-height:1.5;counter-increment:s}
+.step::before{content:counter(s);position:absolute;left:0;top:-2px;width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--t);display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;border:3px solid var(--line)}
+.step::after{content:"";position:absolute;left:16px;top:36px;bottom:0;border-left:3px dotted var(--line)}
+.step:last-child::after{display:none}
+.step>div{background:var(--card);border:3px solid var(--line);border-radius:10px;padding:10px 12px 8px;box-shadow:3px 3px 0 var(--sh)}
+.tw{overflow-x:auto;border:3px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;background:var(--c);color:var(--t);padding:10px 12px 8px;font-weight:800}
+td{padding:10px 12px 8px;border-top:1px solid light-dark(#16181d22,#ffffff22);vertical-align:top;overflow-wrap:anywhere}
+.codew{position:relative}
+pre{margin:0;background:var(--code);color:var(--codeink);border-radius:10px;padding:16px;font:13.5px/1.55 "Overpass Mono",monospace;overflow-x:auto}
+.codew .btn{position:absolute;right:10px;top:10px;min-height:34px;padding:0 12px;font-size:13px;box-shadow:none}
+code{font:.88em "Overpass Mono",monospace;background:light-dark(#16181d14,#ffffff1c);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+
+#paste{position:fixed;inset:0;z-index:55;background:#16181dcc;display:grid;place-items:center;padding:16px}
+#paste[hidden]{display:none}
+#paste>div{background:var(--paper);border:4px solid var(--line);border-radius:6px;box-shadow:8px 8px 0 #000;width:min(640px,100%);padding:18px;display:grid;gap:12px}
+#paste h2{margin:0;font:400 28px "Bangers",sans-serif}
+#paste textarea{width:100%;min-height:280px;border:3px solid var(--line);border-radius:8px;padding:12px;background:var(--panel);font:14px/1.5 "Overpass Mono",monospace;resize:vertical}
+#paste .row{display:flex;justify-content:flex-end;gap:10px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:#16181d;color:#fff;padding:12px 20px 10px;border-radius:999px;font-weight:800;z-index:60;transition:.3s cubic-bezier(.2,.9,.3,1.3);white-space:nowrap}
+#toast.show{transform:translateX(-50%);opacity:1}
+.drop-on main{outline:5px dashed var(--orng);outline-offset:-8px}
+.spark{position:fixed;width:10px;height:10px;pointer-events:none;z-index:70;animation:spark .9s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="pad">
+ <div class="in">
+  <div class="cover">
+   <div class="hero" id="hero"></div>
+   <div>
+    <p class="kick" id="kick">AscendIA · La historieta de tu skill</p>
+    <h1 id="ttl">Rumbo y el encargo</h1>
+    <p class="sub" id="sub">Hola, soy Rumbo. Te cuento esta skill en viñetas.</p>
+   </div>
+   <div class="tools">
+    <span class="sel"><select id="ej" class="btn" aria-label="Cargar un ejemplo">
+     <option value="geo">Ejemplo: geovisor 3D (larga)</option>
+     <option value="reu">Ejemplo: resumen de reuniones (corta)</option>
+    </select></span>
+    <button class="btn" id="open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M12 16V4M7 9l5-5 5 5"/></svg>Abrir archivo</button>
+    <button class="btn" id="pastebtn" type="button">Pegar texto</button>
+    <button class="btn go" id="simple" type="button" hidden>Que Rumbo lo cuente</button>
+    <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+   </div>
+  </div>
+  <p id="aist" role="status"></p>
+ </div>
+</header>
+<main class="pad"><div class="in"><div class="page" id="page"></div></div></main>
+
+<div id="reader" hidden role="dialog" aria-label="Lo que dice la skill en esta viñeta"><div class="sheet" id="sheet"></div></div>
+<div id="paste" hidden role="dialog" aria-label="Pegar una skill"><div>
+ <h2>Pega tu SKILL.md</h2>
+ <textarea id="pastetx" spellcheck="false" placeholder="---&#10;name: mi-skill&#10;description: ...&#10;---"></textarea>
+ <div class="row"><button class="btn" id="pcancel" type="button">Cancelar</button><button class="btn go" id="pok" type="button">Hacer la historieta</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script type="text/plain" id="geo">---
+name: geovisor-ascendia-3d
+description: Crea geovisores web 3D en un solo archivo HTML con Mapbox GL JS (relieve, edificios, cielo) y la identidad AscendIA, con capas de riesgo y red vial del Perú. Úsala cuando pidan un geovisor, visor web o mapa 3D a partir de GeoJSON, ráster o teselas.
+---
+
+# Skill: Geovisor 3D AscendIA con Mapbox GL JS
+
+Sigue estas instrucciones al pie de la letra. El resultado es **un único archivo HTML completo** (`index.html`), listo para abrir en el navegador o publicar en GitHub Pages.
+
+## 1. Entrada que debes identificar en el pedido
+
+- Token público de Mapbox (empieza con `pk.`). Si no lo dan, deja el marcador `pk.PEGA_AQUI_TU_TOKEN` y muestra en pantalla un aviso claro que explique dónde pegarlo.
+- Zona de estudio (por defecto: departamento de Piura, centro `[-80.0, -5.2]`, zoom 8).
+- URL de cada capa GeoJSON y sus atributos clave (ver la sección 10, Fuentes de datos).
+- Título del visor y fuente oficial de los datos.
+
+Si falta algún dato, asume valores razonables y dilo en una línea antes de entregar. No hagas preguntas.
+
+## 2. Tecnología (obligatoria)
+
+- Mapbox GL JS v3.29.0 desde el CDN oficial:
+  - `https://api.mapbox.com/mapbox-gl-js/v3.29.0/mapbox-gl.css`
+  - `https://api.mapbox.com/mapbox-gl-js/v3.29.0/mapbox-gl.js`
+- Turf.js 7 está permitido solo para cálculos espaciales (longitudes, intersecciones): `https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js`.
+- Ninguna otra librería. Medición, gráficos, buscador y galería se hacen en JavaScript y CSS propios.
+- Fuentes: Google Fonts `Montserrat` (títulos) y `Poppins` (texto).
+- El token va en una constante al inicio del script: `const MAPBOX_TOKEN = 'pk....';`. Nunca uses un token secreto (`sk.`). Recuerda en un comentario que el token debe restringirse por URL en la cuenta de Mapbox.
+- Inicializa el mapa con `preserveDrawingBuffer: true` para que funcione la impresión.
+- Carga los GeoJSON con `fetch()` desde la constante `DATA_BASE_URL` (por defecto `https://malovera.github.io/geovisor-fen/data/`). Muestra un indicador de carga y, si falla, un mensaje claro en pantalla con la URL que falló.
+- Mapbox GL JS necesita WebGL 2. Si el mapa no inicia, muestra: «Tu navegador no tiene WebGL activo: habilita la aceleración por hardware».
+
+## 3. Identidad visual AscendIA
+
+Usa estas variables CSS. Son los colores institucionales del brochure de referencia; si el usuario entrega la paleta oficial de AscendIA, reemplaza los valores y conserva los nombres:
+
+```css
+:root{
+  --asc-dark:#0F4C55;   /* encabezado, textos fuertes */
+  --asc-teal:#3BA6B9;   /* acentos, botones activos */
+  --asc-light:#5BB3C1;  /* bordes, hover */
+  --asc-bg:#F6F7F8;     /* fondo de paneles */
+  --asc-text:#1E2A2F;
+  --radius:12px;
+  --shadow:0 6px 24px rgba(15,76,85,.18);
+}
+```
+
+- Encabezado de 56 px con degradado de `--asc-dark` a `--asc-teal`, título a la izquierda y la etiqueta «AscendIA · GeoportalIA» a la derecha. No uses la marca GTP.
+- Paneles flotantes blancos con `--radius` y `--shadow`, iconos simples en SVG en línea (nada de emojis).
+- Estética limpia y profesional, al estilo de un geovisor institucional: mucho espacio en blanco, tipografía clara y jerarquía evidente.
+
+## 4. Distribución de la pantalla
+
+- **Escritorio:** encabezado arriba; panel lateral izquierdo de 340 px con pestañas **Capas · Leyenda · Estadísticas**; el mapa ocupa el resto.
+- **Móvil (ancho < 768 px):** el panel lateral se convierte en una hoja inferior deslizable (40 % de la altura) con las mismas pestañas; los controles del mapa se reubican para no taparse. Este modo es obligatorio porque el visor se graba en vertical.
+
+## 5. Mapas base con miniaturas
+
+Galería en la esquina inferior derecha: un botón con la miniatura del mapa base activo que, al pulsarlo, despliega las cinco opciones como tarjetas de 72 × 72 px con imagen y nombre. La activa lleva borde `--asc-teal`.
+
+| Nombre | Estilo | Miniatura (Static Images API) |
+| --- | --- | --- |
+| Standard 3D (predeterminado) | `mapbox://styles/mapbox/standard` | `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/-80.63,-5.19,7,0/72x72@2x?access_token=${MAPBOX_TOKEN}` |
+| Satélite 3D | `mapbox://styles/mapbox/standard-satellite` | `.../mapbox/satellite-streets-v12/static/...` |
+| Claro | `mapbox://styles/mapbox/light-v11` | `.../mapbox/light-v11/static/...` |
+| Oscuro | `mapbox://styles/mapbox/dark-v11` | `.../mapbox/dark-v11/static/...` |
+| Exterior (relieve) | `mapbox://styles/mapbox/outdoors-v12` | `.../mapbox/outdoors-v12/static/...` |
+
+Reglas:
+- Cambia de mapa base con `map.setStyle(url)`. `setStyle` borra fuentes, capas y terreno propios: vuelve a añadirlos en el evento `style.load` con una sola función `agregarTodo()`, conservando visibilidad y opacidad elegidas.
+- En los estilos Standard y Standard Satellite, añade las capas temáticas con `slot: 'middle'` (polígonos) y `slot: 'top'` (líneas y puntos) para que queden bien ordenadas respecto a etiquetas y edificios.
+- Configuración del estilo Standard: `map.setConfigProperty('basemap', 'theme', 'monochrome')` para que resalten los colores de riesgo, y un selector de iluminación con `setConfigProperty('basemap', 'lightPreset', 'day' | 'dusk' | 'dawn' | 'night')`.
+
+## 6. Modo 3D
+
+- Fuente de relieve: `{ type: 'raster-dem', url: 'mapbox://mapbox.mapbox-terrain-dem-v1', tileSize: 512, maxzoom: 14 }` con id `mapbox-dem`.
+- Activa el terreno: `map.setTerrain({ source: 'mapbox-dem', exaggeration: 1.5 })`.
+- Vista inicial: `pitch: 60`, `bearing: 80` (de la costa hacia la sierra), `maxPitch: 85`.
+- Cielo y niebla: `map.setFog({ range: [0.8, 8], color: '#f3f6f7', 'horizon-blend': 0.1 })`.
+- Botón «2D / 3D» en el panel: en 2D, `setTerrain(null)` y `easeTo({ pitch: 0, bearing: 0 })`; en 3D, restaura terreno, pitch y bearing.
+- Deslizador de exageración vertical de 1 a 3 (vuelve a llamar a `setTerrain`).
+- Edificios 3D: interruptor con `setConfigProperty('basemap', 'show3dObjects', true | false)` en los estilos Standard; en los estilos clásicos, una capa `fill-extrusion` sobre la capa `building` de la fuente `composite`.
+- Altitud bajo el cursor en la barra inferior: `map.queryTerrainElevation(lngLat)` dividido entre la exageración activa, porque el valor devuelto ya viene multiplicado por ella.
+- `NavigationControl` con `visualizePitch: true`.
+- Las líneas y polígonos GeoJSON se pliegan solos sobre el terreno; no les añadas altura.
+
+## 7. Capas temáticas
+
+### Tramos viales (líneas)
+- Archivo por defecto: `tramos_fen_piura.geojson` con campos `clase` (Crítico, Alto, Vigilancia, Sin afectación prevista), `km`, `via`, `codigo_ruta`. Si el archivo trae los campos originales del MTC, úsalos: `CCODRUTA_4` (código de ruta), `DLONGITU_6` (km), `DSUPERFI_7` (1 pavimentado, 2 afirmado, 3 sin afirmar, 4 trocha), `CESTADOD_3` (Buena, Regular, Mala), `CTOPOGRAFI`.
+- Estilo: una capa de borde blanco de 7 px debajo y la línea de 4 px encima, coloreada con `match` sobre `clase`: Crítico `#A50F15`, Alto `#FB6A4A`, Vigilancia `#FCAE91`, sin afectación `#9AA5AB`.
+- Al pasar el cursor, engrosa la línea a 6 px con `feature-state` y muestra el código de ruta en un tooltip.
+- Al hacer clic, abre una **ficha** (`mapboxgl.Popup`) con encabezado del color de la clase, vía, código de ruta, km, superficie y estado, y un botón «Acercar» que haga `fitBounds` al tramo.
+
+### Riesgo por distritos (polígonos)
+- Si la capa tiene varios atributos de nivel (por ejemplo riesgo por inundación y por movimientos en masa), crea un **selector de tema** que cambie la simbología con `setPaintProperty`, sin volver a descargar el archivo.
+- Paleta: Bajo `#FEE5D9`, Medio `#FCAE91`, Alto `#FB6A4A`, Muy Alto `#A50F15`; borde blanco de 0.4 px; opacidad de relleno 0.55 (más baja que en 2D para que se lea el relieve).
+- Ficha al hacer clic con distrito, provincia, departamento, niveles como etiquetas de color, población total y expuesta con `toLocaleString('es-PE')`.
+
+### Puntos críticos (opcional)
+- Círculos de 5 px en `--asc-dark` con borde blanco, encima de todo; ficha con el nombre del río o la quebrada y la descripción.
+
+### Anomalía de temperatura del mar (ráster temporal)
+- Fuente ráster: `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`, `tileSize: 256`, `maxzoom: 7`.
+- Selector de fecha (`<input type="date">`): valor inicial y máximo = hoy menos 2 días (UTC), mínimo = 30 días antes. Al cambiar, actualiza con `map.getSource('sst').setTiles([nuevaUrl])`.
+- Leyenda de gradiente azul → blanco → rojo con «Más frío», «Normal», «Más cálido» y la nota «Anomalía respecto al promedio (NASA GHRSST MUR)».
+- Va debajo de los polígonos (`slot: 'bottom'` en Standard).
+
+### Panel Capas
+Cada capa con interruptor de visibilidad, deslizador de opacidad (0–100 %) y contador de capas activas.
+
+## 8. Herramientas obligatorias
+
+1. **Buscador** con autocompletado sobre distritos y códigos de ruta (mínimo 2 letras, sin distinguir tildes ni mayúsculas, máximo 8 sugerencias). Al elegir: `fitBounds` al elemento y abrir su ficha.
+2. **Ir a coordenadas**: campo «lat, lon» que centra el mapa y coloca un `Marker`.
+3. **Coordenadas y altitud en vivo** del cursor (4 decimales) en la barra inferior.
+4. **Escala** métrica (`ScaleControl` con `unit: 'metric'`).
+5. **Medición** de distancia: clic para añadir vértices, doble clic para terminar, total en km con Turf o fórmula de Haversine; botón para limpiar.
+6. **Vista inicial** (botón casa) que vuelve a la zona de estudio con la vista 3D inicial.
+7. **Pantalla completa** con `FullscreenControl`.
+8. **Imprimir** con `window.print()` y CSS `@media print` que oculte paneles y deje mapa, título, leyenda y fuente.
+
+## 9. Pestaña Estadísticas
+
+- Tarjetas con km totales por clase de tramo y número de tramos críticos.
+- Gráfico de barras horizontales hecho con `div` y CSS (sin librerías), una barra por clase con su color y su valor en km.
+- Top 10 de tramos críticos por longitud; cada fila es clicable y hace zoom.
+- Si hay capa de distritos: número de distritos por nivel del tema activo y suma de población expuesta en Alto y Muy Alto. Todo se recalcula al cambiar de tema.
+
+## 10. Fuentes de datos (dónde obtenerlas)
+
+El geovisor carga archivos GeoJSON ya preparados desde `DATA_BASE_URL`. Los servicios oficiales del Perú no permiten que otra página los consulte en vivo (bloqueo CORS): se descargan una vez y se publican en GitHub Pages.
+
+| Capa | Fuente y URL | Notas |
+| --- | --- | --- |
+| Red vial nacional | MTC publicada por INGEMMET (GEOCATMIN, capa 23): `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_OTRAS_FUENTES/MapServer/23/query?where=UPPER(CDEPARTAME)%3D'PIURA'&outFields=CCODRUTA_4,DKMINICIO,DKMFINAL,DLONGITU_6,DSUPERFI_7,CESTADOD_3,CTOPOGRAFI&outSR=4326&f=geojson` | Corte al 31 de diciembre de 2014; 192 tramos en Piura. Cambia `PIURA` por otro departamento |
+| Red vial departamental | Misma URL con capa 24 (filtra por recuadro: `geometry=-81.4,-6.4,-79.1,-4.0&geometryType=esriGeometryEnvelope&inSR=4326`) | 145 tramos en el recuadro de Piura |
+| Red vial vecinal | Misma URL con capa 22 | Más de 1000 tramos por departamento: descargar por recuadros más pequeños o usar OpenStreetMap |
+| Puentes | Misma URL con capa 26 | Puntos |
+| Catálogo del servicio | `https://geocatmin.ingemmet.gob.pe/arcgis/rest/services/SERV_OTRAS_FUENTES/MapServer` | Lista de capas disponibles |
+| Red vial oficial actualizada (shapefile) | MTC: `https://portal.mtc.gob.pe/estadisticas/descarga.html` y `https://portal.mtc.gob.pe/transportes/caminos/normas_carreteras/informacion_espacial.html` | Puede no responder fuera del Perú |
+| Red vial OpenStreetMap | Geofabrik: `https://download.geofabrik.de/south-america/peru.html` (`peru-latest-free.shp.zip`) | Actualizada a diario; filtrar por `fclass` (trunk, primary, secondary) |
+| Escenario de riesgo FEN 2026-2027 | CENEPRED, SIGRID: `https://sigrid.cenepred.gob.pe` | Descarga con sesión iniciada; si solo hay PDF, digitalizar distritos en riesgo alto y muy alto |
+| Puntos críticos en ríos y quebradas | ANA: `https://geosnirh.ana.gob.pe/server/rest/services/ONRH/Puntos_Criticos_2016_2024_STD_PC/MapServer/0` (consulta `.../query?where=1%3D1&outFields=*&outSR=4326&f=geojson`) | Puede no responder fuera del Perú |
+| Anomalía de temperatura del mar | NASA GIBS (URL de la sección 7) | Teselas en vivo, sin descarga |
+| Relieve | `mapbox://mapbox.mapbox-terrain-dem-v1` | Incluido en el token de Mapbox |
+| Estado del FEN | ENFEN: `https://www.gob.pe/institucion/senamhi/colecciones/1308-comunicados-enfen` | Para el texto de contexto, no como capa |
+
+Criterio por defecto para clasificar tramos (se calcula antes, en QGIS): **Crítico** = tramo en zona de riesgo Alto o Muy Alto de CENEPRED y que cruza un cauce o quebrada; **Alto** = solo la zona de riesgo; **Vigilancia** = solo el cruce con un cauce. Superficie sin pavimentar, estado Malo y topografía montañosa son criterios secundarios dentro de cada clase.
+
+## 11. Fuentes y créditos
+
+Barra inferior fija con: fuente de cada capa (por ejemplo «MTC / INGEMMET · CENEPRED · ANA · NASA GIBS»), fecha de consulta y «Elaborado con IA · Curso GeoportalIA – AscendIA». La atribución de Mapbox y OpenStreetMap la muestra el propio mapa: no la ocultes.
+
+## 12. Calidad del código
+
+- Un solo archivo: HTML + `<style>` + `<script>`. Nada de archivos propios externos (salvo los GeoJSON de `DATA_BASE_URL`) ni marcadores como «agrega aquí».
+- Código ordenado en funciones con comentarios breves en español. Extensión objetivo: 600 a 900 líneas.
+- Debe funcionar al abrirse en el navegador y no mostrar errores en la consola.
+
+## 13. Verificación antes de entregar
+
+Revisa que: (a) la versión de Mapbox GL JS y todas las URL estén escritas exactamente como arriba; (b) el token esté en una sola constante y haya aviso si falta; (c) `agregarTodo()` vuelva a poner terreno y capas tras cada `setStyle`; (d) el botón 2D/3D, la exageración, el selector de tema, la fecha, el buscador, la medición y las estadísticas estén conectados a funciones reales; (e) la vista móvil no tape el mapa.
+
+## 14. Formato de la respuesta
+
+- **Si trabajas como agente con acceso a archivos** (DeepSeek Harness, Claude Code u otro): escribe o edita `index.html` en la carpeta del proyecto y responde con tres líneas como máximo: qué asumiste, cómo abrirlo y qué herramientas incluye.
+- **Si trabajas en un chat sin archivos:** escribe el HTML completo en un solo bloque ```html. Si la respuesta se corta por longitud, detente al final de una función completa; cuando el usuario escriba «continúa», sigue exactamente desde esa línea sin repetir lo anterior.
+</script>
+<script type="text/plain" id="reu">---
+name: resumen-de-reuniones
+description: Resume notas o transcripciones de reuniones en acuerdos, tareas y responsables. Úsala cuando el usuario pegue notas de una reunión o pida el resumen de una llamada.
+---
+
+# Resumen de reuniones
+
+## Antes de empezar
+1. Lee todas las notas o la transcripción completa.
+2. Si faltan los nombres de los asistentes, entonces pregunta quién estuvo en la reunión.
+
+## Armar el resumen
+1. Escribe en dos líneas de qué trató la reunión.
+2. Lista los acuerdos tomados, uno por línea.
+3. Crea una tabla de tareas con responsable y fecha.
+4. Si una tarea no tiene fecha, entonces márcala como "sin fecha" en lugar de inventarla.
+
+## Entregar
+1. Muestra el resumen en el chat.
+2. Si el usuario lo pide por correo, entonces redacta el correo con el resumen al final.
+
+Mantén un tono neutro y no agregues opiniones.
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const mdi=t=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'$1').replace(/`|\*\*/g,'');
+const plainT=t=>String(t||'').replace(/`([^`]+)`/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/[`*]/g,'');
+const DEC=/^(?:\*\*)?(si|sí|cuando|en caso de que|if|when)\s+(.+?)(?:\*\*)?(?:,\s*(?:entonces\s+|then\s+)?|:\s+|\s*(?:→|->)\s*|\s+then\s+|\s+entonces\s+)(.+)$/i;
+const LI=/^(\s*)(\d+[.)]|[-*+])\s+(.*)$/;
+
+/* categorías por función */
+const CATS=[
+ {k:'calidad',re:/calidad|verific|revis|prueba|test|control|errores/i,c:'#7b4fd6',t:'#ffffff',l:'Cómo se revisa'},
+ {k:'entrada',re:/entrada|input|pedido|requisit|necesit|antes de|contexto/i,c:'#0f8b8d',t:'#ffffff',l:'Qué necesita'},
+ {k:'entrega',re:/formato|respuesta|entreg|salida|resultado|output/i,c:'#1b1d22',t:'#ffffff',l:'Qué entrega'},
+ {k:'datos',re:/fuente|dato|crédit|credit|referenc|bibliogr/i,c:'#f2c14e',t:'#1b1d22',l:'De dónde salen los datos'},
+ {k:'diseno',re:/identidad|visual|diseñ|estilo|color|distribuci|pantalla|interfaz|tipograf|marca/i,c:'#e0457b',t:'#ffffff',l:'Cómo se ve'},
+ {k:'tecno',re:/tecnolog|librer|stack|dependen|instal|versi|entorno/i,c:'#4757d6',t:'#ffffff',l:'Con qué se construye'},
+ {k:'func',re:/herramient|capa|modo|funci|pestaña|estadíst|mapa|caracter|paso|proceso|armar|flujo|tarea/i,c:'#ff7a1a',t:'#1b1d22',l:'Qué debe hacer'},
+ {k:'gen',re:/.*/,c:'#5b6b7a',t:'#ffffff',l:'Indicaciones'}];
+const catOf=t=>CATS.find(c=>c.re.test(t));
+
+function unq(v){if(/^".*"$/.test(v))return v.slice(1,-1).replace(/\\"/g,'"');if(/^'.*'$/.test(v))return v.slice(1,-1);return v}
+function parse(md){
+ md=String(md||'').replace(/\r\n?/g,'\n');
+ const fm={name:'',description:''};let body=md;
+ const m=md.match(/^\s*---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/);
+ if(m){body=md.slice(m[0].length);let key=null;
+  for(const l of m[1].split('\n')){const k=l.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
+   if(k){key=k[1];if(key in fm){let v=k[2].trim();if(/^[>|][-+]?$/.test(v))v='';fm[key]=unq(v)}}
+   else if(key in fm&&l.trim())fm[key]=(fm[key]?fm[key]+' ':'')+l.trim()}}
+ const root={level:1,title:'',blocks:[],kids:[]};const stack=[root];let title='';
+ const L=body.split('\n');let i=0;const cur=()=>stack[stack.length-1];
+ while(i<L.length){
+  const l=L[i];
+  if(/^\s*```/.test(l)){const lang=l.trim().slice(3).trim();const b=[];i++;while(i<L.length&&!/^\s*```/.test(L[i]))b.push(L[i++]);i++;cur().blocks.push({t:'code',lang,text:b.join('\n')});continue}
+  const h=l.match(/^(#{1,6})\s+(.*)$/);
+  if(h){const lv=h[1].length,t=h[2].trim();
+   if(lv===1&&!title&&!root.kids.length){title=t;i++;continue}
+   const node={level:Math.max(2,lv),title:t,blocks:[],kids:[]};
+   while(stack.length>1&&cur().level>=node.level)stack.pop();
+   cur().kids.push(node);stack.push(node);i++;continue}
+  if(/^\s*\|/.test(l)){const rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(L[i++]);
+   const cells=rows.filter(r=>!/^\s*\|?\s*:?-{2,}/.test(r)).map(r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));
+   cur().blocks.push({t:'table',head:cells[0]||[],rows:cells.slice(1)});continue}
+  if(LI.test(l)){const items=[];let base=null,ord=null;
+   while(i<L.length){const x=L[i];const mm=x.match(LI);
+    if(mm){const ind=mm[1].length;if(base===null){base=ind;ord=/\d/.test(mm[2])}
+     const it={text:mm[3].trim(),sub:[]};
+     if(ind>base&&items.length)items[items.length-1].sub.push(it.text);else items.push(it);i++;continue}
+    if(x.trim()&&/^\s{2,}\S/.test(x)&&items.length){const last=items[items.length-1];if(last.sub.length)last.sub[last.sub.length-1]+=' '+x.trim();else last.text+=' '+x.trim();i++;continue}
+    if(!x.trim()&&i+1<L.length&&LI.test(L[i+1])&&L[i+1].match(LI)[1].length>=base){i++;continue}
+    break}
+   cur().blocks.push({t:'list',ord,items});continue}
+  if(!l.trim()){i++;continue}
+  const b=[l.trim()];i++;
+  while(i<L.length&&L[i].trim()&&!/^(#{1,6}\s|\s*```|\s*\|)/.test(L[i])&&!LI.test(L[i]))b.push(L[i++].trim());
+  cur().blocks.push({t:'p',text:b.join(' ')});
+ }
+ if(root.blocks.length){root.kids.unshift({level:2,title:'Introducción',blocks:root.blocks,kids:[],intro:true});root.blocks=[]}
+ const deco=(n,par)=>{const c=catOf(plainT(n.title).replace(/^\d+[.)]\s*/,''));n.cat=c.k==='gen'&&par?par:c;n.kids.forEach(k=>deco(k,n.cat))};
+ root.kids.forEach(k=>deco(k,null));
+ return{fm,title,root};
+}
+function textOf(n){let s=n.title+' ';for(const b of n.blocks){if(b.t==='p')s+=b.text+' ';else if(b.t==='list')b.items.forEach(it=>s+=it.text+' '+it.sub.join(' ')+' ');else if(b.t==='table')[b.head,...b.rows].forEach(r=>s+=r.join(' ')+' ');else s+=b.text+' '}n.kids.forEach(k=>s+=textOf(k));return s}
+function counts(n){const c={step:0,rule:0,dec:0,table:0,code:0};
+ const walk=x=>{for(const b of x.blocks){if(b.t==='list')b.items.forEach(it=>{if(DEC.test(plainT(it.text)))c.dec++;else if(b.ord)c.step++;else c.rule++});else if(b.t==='p'){if(DEC.test(plainT(b.text)))c.dec++;else c.rule++}else if(b.t==='table')c.table++;else c.code++}x.kids.forEach(walk)};walk(n);return c}
+function oneLine(n){
+ if(n.plain)return n.plain;
+ const cands=[];const col=x=>{for(const b of x.blocks){if(b.t==='p')cands.push(b.text);else if(b.t==='list')b.items.forEach(it=>cands.push(it.text))}x.kids.forEach(col)};col(n);
+ const ok=cands.map(c=>plainT(c).replace(/\s+/g,' ').trim()).filter(c=>c.length>24&&!/:$/.test(c)&&!/[{}<>]/.test(c.slice(0,40)));
+ let t=ok[0]||plainT(cands[0]||'').trim();const s=t.match(/^.{24,}?\.(\s|$)/);if(s)t=s[0].trim();
+ return t.length>120?t.slice(0,117).replace(/\s\S*$/,'')+'…':t;
+}
+const pl=(n,a,b)=>`${n} ${n===1?a:b}`;
+const chips=c=>[c.step&&pl(c.step,'paso','pasos'),c.rule&&pl(c.rule,'regla','reglas'),c.dec&&pl(c.dec,'decisión','decisiones'),c.table&&`${c.table} ${c.table>1?'tablas':'tabla'}`,c.code&&`${c.code} código`].filter(Boolean);
+
+
+function blocksHTML(blocks){
+ let h='',d=0;
+ for(const b of blocks){
+  if(b.t==='p'){const m=plainT(b.text).match(DEC);h+=m?`<div class="blk"><div class="rule dec" style="--d:0ms">${decHTML(b.text)}</div></div>`:`<p class="para blk">${mdi(b.text)}</p>`}
+  else if(b.t==='list'&&b.ord){h+=`<div class="blk"><h3><i></i>Pasos en orden</h3><ol class="steps">${b.items.map((it,k)=>`<li class="step${DEC.test(plainT(it.text))?' dec':''}" style="--d:${Math.min(k,12)*50}ms"><div>${DEC.test(plainT(it.text))?decHTML(it.text):mdi(it.text)}${it.sub.length?`<ul>${it.sub.map(s=>`<li>${mdi(s)}</li>`).join('')}</ul>`:''}</div></li>`).join('')}</ol></div>`}
+  else if(b.t==='list'){h+=`<div class="blk"><h3><i></i>${b.items.length} ${b.items.length>1?'reglas o detalles':'regla o detalle'} (sin orden)</h3><div class="rules">${b.items.map((it,k)=>`<div class="rule${DEC.test(plainT(it.text))?' dec':''}" style="--d:${Math.min(k,12)*40}ms">${DEC.test(plainT(it.text))?decHTML(it.text):mdi(it.text)}${it.sub.length?`<ul>${it.sub.map(s=>`<li>${mdi(s)}</li>`).join('')}</ul>`:''}</div>`).join('')}</div></div>`}
+  else if(b.t==='table'){h+=`<div class="blk"><h3><i></i>Tabla</h3><div class="tw"><table><thead><tr>${b.head.map(c=>`<th>${mdi(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r=>`<tr>${b.head.map((_,j)=>`<td>${mdi(r[j]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+  else{h+=`<div class="blk"><h3><i></i>Bloque de código${b.lang?' · '+esc(b.lang):''}</h3><div class="codew"><pre>${esc(b.text)}</pre><button class="btn cp" type="button">Copiar</button></div></div>`}
+ }
+ return h;
+}
+function decHTML(t){const m=plainT(t).match(DEC);const raw=String(t);const parts=raw.split(/,\s*(?:entonces|then)\s+|\s+entonces\s+/i);
+ const cond=parts.length>1?parts[0].replace(/^(?:\*\*)?(si|sí|cuando|en caso de que|if|when)\s+/i,''):m[2],thn=parts.length>1?parts.slice(1).join(', '):m[3];
+ return `<span class="ifc">¿${mdi(cond)}?</span><span class="thn"><b>Si es así</b>${mdi(thn)}</span>`}
+
+
+
+/* ---------- Rumbo, la mascota en pixel art (diseño propio) ---------- */
+const PAL={D:'#16181d',T:'#2bb5a8',S:'#7fd8cf',W:'#ffffff',K:'#16181d',O:'#ff8a3d',Y:'#ffd23f',P:'#ff9aa8',H:'#d8b27a',h:'#a9844f',B:'#4757d6',C:'#f6e7c8',M:'#e0457b',R:'#e5484d',G:'#f2c14e',V:'#7b4fd6',E:'#1f8a5b',L:'#bfe3ee'};
+const BODY=[
+'.....hHHHHh.....',
+'....hHHHHHHh....',
+'...hOOOOOOOOh...',
+'..hhHHHHHHHHhh..',
+'...DTTTTTTTTD...',
+'..DTSTTTTTTTTD..',
+'..DTTTTTTTTTTD..',
+'..DTTTTTTTTTTD..',
+'..DTTTTTTTTTTD..',
+'..DTTTTTTTTTTD..',
+'..DTTTTTTTTTTD..',
+'...DOOOOOOOOD...',
+'..DTTTOTTTTTTD..',
+'..DTTTOTTTTTTD..',
+'...DTTDDDDTTD...',
+'...DDD....DDD...'];
+const FACES={
+ normal:{6:'..DTWKTTTTWKTD..',7:'..DTKKTTTTKKTD..',8:'..DTPTTTTTTPTD..',9:'..DTTTTKKTTTTD..'},
+ happy:{6:'..DTTKTTTTKTTD..',7:'..DTKTKTTKTKTD..',8:'..DTPTTTTTTPTD..',9:'..DTTKTTTTKTTD..',10:'..DTTTKKKKTTTD..'},
+ think:{6:'..DTKWTTTTKWTD..',7:'..DTKKTTTTKKTD..',8:'..DTPTTTTTTPTD..',9:'..DTTTTTTKKTTD..'},
+ wow:{6:'..DTWKTTTTWKTD..',7:'..DTKKTTTTKKTD..',8:'..DTPTTKKTTPTD..',9:'..DTTTTKKTTTTD..'}};
+function setPx(g,x,y,c){if(y<0||y>=g.length)return;const r=g[y].split('');while(r.length<=x)r.push('.');r[x]=c;g[y]=r.join('')}
+function mascot(pose){
+ const face=pose==='happy'||pose==='cheer'?'happy':pose==='think'?'think':pose==='wow'?'wow':'normal';
+ const g=BODY.map((r,i)=>FACES[face][i]||r);
+ const arm=(x,ys,o)=>ys.forEach(y=>{setPx(g,x,y,'T');setPx(g,x+o,y,'D')});
+ if(pose==='cheer'){arm(1,[7,8,9],-1);arm(14,[7,8,9],1);setPx(g,1,6,'D');setPx(g,14,6,'D')}
+ else if(pose==='think'){arm(1,[11,12],-1);arm(13,[9,10],1);setPx(g,12,9,'T')}
+ else if(pose==='point'){arm(1,[11,12],-1);arm(14,[9],1);setPx(g,15,9,'T');setPx(g,15,8,'D');setPx(g,15,10,'D')}
+ else{arm(1,[11,12],-1);arm(14,[11,12],1)}
+ // brújula en la mano (amarilla)
+
+ return g;
+}
+function svgOf(g,label){
+ const w=Math.max(...g.map(r=>r.length)),h=g.length;let r='';
+ g.forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];if(c==='.'){x++;continue}let n=1;while(row[x+n]===c)n++;r+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${PAL[c]}"/>`;x+=n}});
+ return `<svg class="px" viewBox="0 0 ${w} ${h}" ${label?`role="img" aria-label="${esc(label)}"`:'aria-hidden="true"'}>${r}</svg>`;
+}
+const PROPS={
+ mochila:['...DDDD...','..D....D..','.DOOOOOOD.','.DOOOOOOD.','.DOYYYYOD.','.DOYYYYOD.','.DOOOOOOD.','.DOOOOOOD.','.DDDDDDDD.'],
+ caja:['...DDDD...','...D..D...','DDDDDDDDDD','DBBBBBBBBD','DBBBYYBBBD','DDDDDDDDDD','DBBBBBBBBD','DBBBBBBBBD','DDDDDDDDDD'],
+ paleta:['..DDDDDD..','.DCCCCCCD.','DCMCCYCCCD','DCCCCCCBCD','DCOCCDDCCD','DCCCCD..D.','.DCCCCDD..','..DDDDD...'],
+ diana:['...DDDD...','..DRRRRD..','.DRWWWWRD.','DRWRRRRWRD','DRWRYYRWRD','DRWRYYRWRD','DRWRRRRWRD','.DRWWWWRD.','..DRRRRD..','...DDDD...'],
+ barril:['..DDDDDD..','.DGGGGGGD.','.DDGGGGDD.','.DGDDDDGD.','.DGGGGGGD.','.DDGGGGDD.','.DGDDDDGD.','.DGGGGGGD.','..DDDDDD..'],
+ lista:['...DVVD...','.DDDVVDDD.','.DWWWWWWD.','.DWEWKKWD.','.DWWWWWWD.','.DWEWKKWD.','.DWWWWWWD.','.DWEWKKWD.','.DDDDDDDD.'],
+ regalo:['..YY..YY..','...YYYY...','DDDDDDDDDD','DOOOYYOOOD','DDDDYYDDDD','.DOOYYOOD.','.DOOYYOOD.','.DOOYYOOD.','.DDDDDDDD.'],
+ sobre:['DDDDDDDDDD','DWDWWWWDWD','DWWDWWDWWD','DWWWDDWWWD','DWWWWWWWWD','DWWWWWWWWD','DDDDDDDDDD'],
+ pergamino:['.DDDDDDDD.','DCCCCCCCCD','.DCKKKKCD.','.DCCCCCCD.','.DCKKKCCD.','.DCCCCCCD.','DCCCCCCCCD','.DDDDDDDD.'],
+ estrella:['....YY....','...YYYY...','YYYYYYYYYY','.YYYYYYYY.','..YYYYYY..','.YYY..YYY.','YY......YY']};
+const SCN={
+ entrada:{bg:'#c9efe9',fl:'#8fd6cb',prop:'mochila',pose:'point',say:i=>`Antes de salir reviso mi mochila: ¿tengo ${i}?`},
+ tecno:{bg:'#d9dcfb',fl:'#aab2f2',prop:'caja',pose:'point',say:i=>`En mi caja de herramientas llevo: ${i}.`},
+ diseno:{bg:'#ffd9e5',fl:'#f5a8c0',prop:'paleta',pose:'happy',say:i=>`Así tiene que verse: ${i}.`},
+ func:{bg:'#ffe2cc',fl:'#ffbf91',prop:'diana',pose:'point',say:i=>`Mi misión aquí: ${i}.`},
+ datos:{bg:'#fff0bf',fl:'#f5d779',prop:'barril',pose:'think',say:i=>`Los datos los saco de aquí: ${i}.`},
+ calidad:{bg:'#e6dcfb',fl:'#c2abf2',prop:'lista',pose:'think',say:i=>`Antes de entregar reviso: ${i}.`},
+ entrega:{bg:'#e3e5ea',fl:'#b9bfca',prop:'regalo',pose:'happy',say:i=>`¡Listo! Lo entrego así: ${i}.`},
+ gen:{bg:'#eef0f3',fl:'#cfd4dc',prop:'pergamino',pose:'normal',say:i=>`Me piden esto: ${i}.`}};
+
+/* ---------- convertir cada parte en una escena ---------- */
+const low=t=>t&&!/^.[A-ZÁÉÍÓÚÑ0-9]/.test(t)?t[0].toLowerCase()+t.slice(1):t;
+function labelOf(t){
+ const raw=String(t),tidy=x=>x.replace(/\s+/g,' ').replace(/[\s.,;:(«"]+$/,'').trim();
+ const b=raw.match(/\*\*([^*]{3,40})\*\*/);if(b)return tidy(plainT(b[1]));
+ let p=plainT(raw.replace(/`[^`]*`/g,' ').replace(/\([^)]*\)/g,' ')).replace(/\s+/g,' ').trim();
+ const c=p.split(/[:,.;(«]\s?/)[0];
+ if(false){}
+ const strip=x=>{let y=x;for(let i=0;i<4;i++)y=y.replace(/\s+(y|o|e|con|de|del|en|a|al|la|el|los|las|un|una|para|por)$/i,'');return y};
+ const c2=tidy(c).length<12&&p.length>20?p.split(/[:;]\s?/).slice(1).join(' ')||p:c;
+ const w=strip(tidy(c2).replace(/\b(y|con|de)\s+(y|con|de)\b/gi,'$1')).split(' ');return w.length>5?strip(w.slice(0,5).join(' '))+'…':w.join(' ');
+}
+function labelsOf(n){
+ const out=[];
+ n.kids.forEach(k=>out.push(plainT(k.title).replace(/^\d+[.)]\s*/,'').replace(/\s*\(.*\)$/,'')));
+ n.blocks.forEach(b=>{if(b.t==='list')b.items.forEach(it=>{if(!DEC.test(plainT(it.text)))out.push(labelOf(it.text))});else if(b.t==='table')b.rows.forEach(r=>r[0]&&out.push(labelOf(r[0])));});
+ if(!out.length)n.blocks.forEach(b=>{if(b.t==='p'&&!DEC.test(plainT(b.text)))out.push(labelOf(b.text))});
+ return [...new Set(out.filter(Boolean))];
+}
+const joinY=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' y '+a[a.length-1];
+function firstDec(n){
+ const all=[];const walk=x=>{x.blocks.forEach(b=>{if(b.t==='list')b.items.forEach(it=>all.push(it.text));else if(b.t==='p')all.push(b.text)});x.kids.forEach(walk)};walk(n);
+ for(const t of all){const m=plainT(t).match(DEC);if(m){const cut=s=>s.length>70?s.slice(0,67).replace(/\s\S*$/,'')+'…':s;return{c:cut(m[2]),t:cut(m[3])}}}
+ return null;
+}
+let D=null,curMd='',seen=new Set(),told={},scenes=[];
+function build(){
+ const d=D.fm.description||'';
+ const parts=d.split(/\.?\s*(?:Úsala|Usala|Use it|Use this)\s+(?:cuando|when)\s+/i);
+ const what=plainT(parts[0]||'').replace(/\.$/,''),when=plainT(parts[1]||'').replace(/\.$/,'');
+ scenes=[{kind:'start',title:'El encargo',cat:{l:'Cómo empieza todo',c:'#2bb5a8',t:'#0c2b28'},sc:{bg:'#c9efe9',fl:'#8fd6cb',prop:'sobre',pose:'wow'},
+  say:when?`¡Me llamaron! Me activo cuando ${low(when)}.`:`¡Un encargo nuevo! Mi tarea: ${low(what)||'esta skill'}.`,notes:what?[what.length>60?what.slice(0,57).replace(/\s\S*$/,'')+'…':what]:[],node:null}];
+ D.root.kids.forEach((n,i)=>{
+  const sc=SCN[n.cat.k]||SCN.gen,L=labelsOf(n),items=L.slice(0,3);
+  let say=sc.say(items.length?joinY(items):labelOf(oneLine(n)||n.title));
+  if(L.length>3)say=say.replace(/([.!?])$/,` (y ${L.length-3} más)$1`);
+  say=say.replace(/…\./g,'…').replace(/…\s*\(/g,'… (');
+  const dec=firstDec(n);
+  scenes.push({kind:'sec',i,title:plainT(n.title).replace(/^\d+[.)]\s*/,''),cat:n.cat,sc:{...sc,pose:dec&&sc.pose!=='happy'?'think':sc.pose},say,notes:L.slice(3,6),more:Math.max(0,L.length-6),dec,node:n,w:textOf(n).length});
+ });
+ const c=counts(D.root);
+ scenes.push({kind:'end',title:'Misión cumplida',cat:{l:'Fin',c:'#ffd23f',t:'#16181d'},sc:{bg:'#ffd23f',fl:'#ffbf3f',prop:'estrella',pose:'cheer'},
+  say:`¡Misión cumplida! En esta skill hay ${pl(c.step,'paso en orden','pasos en orden')}, ${pl(c.rule,'regla','reglas')} y ${pl(c.dec,'decisión','decisiones')}. ¿La leemos otra vez?`,notes:[],node:null});
+}
+function panelHTML(s,k,big){
+ const sayTxt=told[s.i]??s.say;
+ const nc=['#fff3a6','#ffd9e5','#d9f2ff','#e6ffd6'];
+ const notes=(s.notes||[]).slice(0,2).map((t,j)=>`<span class="note" style="--r:${(j%2?1.5:-2)}deg;--nc:${nc[j%4]}">${esc(t)}</span>`).join('')+((s.more||0)+Math.max(0,(s.notes||[]).length-2)?`<span class="note more" style="--r:1deg">+${(s.more||0)+Math.max(0,(s.notes||[]).length-2)} más</span>`:'');
+ const think=s.sc.pose==='think'&&!s.dec;
+ return `<button class="panel${big?' wide big':''}${s.kind==='end'?' end':''}${seen.has(k)?' seen':''}" type="button" data-k="${k}" style="--bgc:${s.sc.bg};--fl:${s.sc.fl};--rot:${(k%3-1)*.5}deg;--d:${Math.min(k,16)*70}ms" aria-label="Viñeta ${k+1}: ${esc(s.title)}">
+  <span class="cap"><small>Viñeta ${k+1} · ${esc(s.cat.l)}</small>${esc(s.title)}</span>
+  <span class="scene">
+   <span class="floor"></span>
+   ${s.dec?`<span class="tdec"><b>¿${esc(s.dec.c)}?</b>${esc(s.dec.t)}</span>`:''}
+   <span class="bubw${think?' think':''}"><span class="bub">${esc(sayTxt)}</span></span>
+   ${s.dec?'':`<span class="notes">${notes}</span>`}
+   <span class="mascot ${s.sc.pose==='cheer'?'':'idle'}" style="--d:${k*130}ms">${svgOf(mascot(s.sc.pose),'')}</span>
+   <span class="prop">${svgOf(PROPS[s.sc.prop],'')}</span>
+  </span>
+  <span class="foot"><span>${s.node?esc(chips(counts(s.node)).join(' · ')||'Leer'):s.kind==='end'?'Fin':'Así empieza'}</span><span>Leer lo que dice ▸</span></span>
+ </button>`;
+}
+function draw(){
+ const ws=scenes.filter(s=>s.w).map(s=>s.w).sort((a,b)=>b-a),cut=ws[Math.min(2,ws.length-1)]||Infinity;
+ $('#page').innerHTML=scenes.map((s,k)=>panelHTML(s,k,s.w&&s.w>=cut&&scenes.length>4)).join('');
+ const nm=(D.fm.name||D.title||'tu skill').replace(/[-_]+/g,' ');
+ $('#ttl').textContent='Rumbo y el encargo';$('#kick').textContent='AscendIA · La historieta de la skill «'+nm+'»';
+ const c=counts(D.root);
+ $('#sub').innerHTML=`Hola, soy <b>Rumbo</b>. Te cuento esta skill en <b>${scenes.length} viñetas</b>. Toca cualquiera para leer lo que dice de verdad.`;
+}
+function load(md){
+ curMd=md;D=parse(md);told={};
+ try{seen=new Set(JSON.parse(localStorage.getItem(key(md))||'[]'))}catch(e){seen=new Set()}
+ try{const t=JSON.parse(localStorage.getItem(key(md)+'-told')||'null');if(t)told=t}catch(e){}
+ try{localStorage.setItem('hist-md',md)}catch(e){}
+ build();draw();
+}
+function key(md){let h=0;for(let i=0;i<md.length;i++)h=(h*31+md.charCodeAt(i))|0;return 'hist-'+h}
+
+/* ---------- lector ---------- */
+let cur=-1;
+function openReader(k){
+ const s=scenes[k];if(!s)return;cur=k;
+ seen.add(k);try{localStorage.setItem(key(curMd),JSON.stringify([...seen]))}catch(e){}
+ document.querySelector(`.panel[data-k="${k}"]`)?.classList.add('seen');
+ let body;
+ if(s.kind==='start')body=`<p class="para"><b>Qué hace:</b> ${mdi(D.fm.description||'Esta skill no tiene descripción.')}</p><p class="para">Claude lee esta descripción para decidir si usa la skill. Si no dice cuándo usarla, nunca la va a elegir.</p>`;
+ else if(s.kind==='end'){const c=counts(D.root);body=`<p class="para">Recorriste las ${scenes.length} viñetas. En total la skill tiene ${D.root.kids.length} partes, ${pl(c.step,'paso en orden','pasos en orden')}, ${pl(c.rule,'regla o detalle','reglas o detalles')} y ${pl(c.dec,'decisión','decisiones')}.</p>`}
+ else{body=blocksHTML(s.node.blocks);s.node.kids.forEach(k2=>{body+=`<div class="blk"><h3><i></i>${mdi(k2.title)}</h3></div>`+blocksHTML(k2.blocks)})}
+ const prev=k>0?`<button class="btn" data-r="${k-1}" type="button">◂ ${esc(scenes[k-1].title)}</button>`:'<span></span>';
+ const next=k<scenes.length-1?`<button class="btn go" data-r="${k+1}" type="button">${esc(scenes[k+1].title)} ▸</button>`:`<button class="btn go" data-close type="button">Cerrar</button>`;
+ $('#sheet').innerHTML=`<div class="shead" style="--bgc:${s.sc.bg}">${svgOf(mascot(s.sc.pose),'Rumbo')}<div><h2>${esc(s.title)}</h2><p>Viñeta ${k+1} de ${scenes.length} · ${esc(s.cat.l)} · lo que dice la skill de verdad</p></div><button class="btn x" data-close type="button" aria-label="Cerrar">✕</button></div><div class="sbody" style="--c:${s.cat.c};--t:${s.cat.t}">${body}</div><div class="snav">${prev}${next}</div>`;
+ $('#reader').hidden=false;$('#sheet').scrollTop=0;$('#sheet').querySelector('.x').focus();
+ if(seen.size===scenes.length){toast('¡Leíste toda la historieta!');burst(innerWidth/2,120,36)}
+}
+function closeReader(){$('#reader').hidden=true;const p=document.querySelector(`.panel[data-k="${cur}"]`);if(p){p.focus();p.scrollIntoView({block:'nearest',behavior:RM.matches?'auto':'smooth'})}cur=-1}
+document.addEventListener('click',e=>{
+ const p=e.target.closest('.panel');if(p){openReader(+p.dataset.k);return}
+ const r=e.target.closest('[data-r]');if(r){openReader(+r.dataset.r);return}
+ if(e.target.closest('[data-close]')||e.target.id==='reader'){closeReader();return}
+ const cp=e.target.closest('.cp');if(cp){const tx=cp.parentElement.querySelector('pre').textContent;try{navigator.clipboard.writeText(tx).then(()=>toast('Copiado'),()=>toast('No se pudo copiar'))}catch(_){toast('No se pudo copiar')}}
+});
+addEventListener('keydown',e=>{
+ if($('#reader').hidden||e.target.matches('input,textarea,select'))return;
+ if(e.key==='Escape')closeReader();else if(e.key==='ArrowRight'&&cur<scenes.length-1)openReader(cur+1);else if(e.key==='ArrowLeft'&&cur>0)openReader(cur-1);
+});
+
+function burst(x,y,n=18){if(RM.matches)return;const cols=['#2bb5a8','#ff8a3d','#ffd23f','#e0457b','#4757d6'];
+ for(let i=0;i<n;i++){const s=document.createElement('span');s.className='spark';const a=Math.random()*Math.PI*2,d=70+Math.random()*130;
+  s.style.cssText=`left:${x}px;top:${y}px;background:${cols[i%5]};--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px;--r:${Math.random()*360|0}deg`;document.body.appendChild(s);setTimeout(()=>s.remove(),950)}}
+let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2000)}
+
+/* ---------- cargar ---------- */
+$('#hero').innerHTML=svgOf(mascot('cheer'),'Rumbo, el explorador');
+const sample=id=>$('#'+id).textContent.replace(/^\n/,'');
+$('#ej').addEventListener('change',e=>{load(sample(e.target.value));toast('Nueva historieta')});
+$('#open').addEventListener('click',()=>$('#file').click());
+async function readFile(f){if(!f)return;load(await f.text());toast('Abriste '+f.name)}
+$('#file').addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''});
+addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('drop-on')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('drop-on')});
+addEventListener('drop',e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();document.body.classList.remove('drop-on');readFile(e.dataTransfer.files[0])});
+$('#pastebtn').addEventListener('click',()=>{$('#paste').hidden=false;$('#pastetx').value='';$('#pastetx').focus()});
+$('#pcancel').addEventListener('click',()=>$('#paste').hidden=true);
+$('#pok').addEventListener('click',()=>{const v=$('#pastetx').value.trim();if(!v)return;$('#paste').hidden=true;load(v);toast('Nueva historieta')});
+
+/* ---------- Rumbo lo cuenta con sus palabras (solo dentro de Claude) ---------- */
+(async()=>{
+ if(!window.claude||!window.claude.use)return;
+ const sm=await window.claude.use('sample').catch(()=>null);if(!sm)return;
+ const b=$('#simple');b.hidden=false;
+ b.addEventListener('click',async()=>{
+  b.disabled=true;$('#aist').textContent='Rumbo está leyendo la skill…';
+  const partes=D.root.kids.map((n,i)=>`[${i}] ${plainT(n.title)}\n${textOf(n).slice(0,1200)}`).join('\n\n');
+  try{
+   const r=await sm.json(`Eres Rumbo, un pequeño explorador simpático que protagoniza una historieta. Para cada parte de esta skill de Claude, escribe lo que Rumbo dice en su globo de diálogo: en primera persona, en español sencillo, sin jerga técnica, alegre, de 12 a 25 palabras, que explique de qué trata esa parte. Devuelve solo JSON: {"globos":[{"i":<número>,"dice":"<texto>"}]}.\n\nSkill: ${D.fm.name}. ${D.fm.description}\n\nPartes:\n${partes}`,{modelTier:'quick'});
+   (r&&r.globos||[]).forEach(g=>{if(typeof g.dice==='string'&&Number.isInteger(g.i))told[g.i]=g.dice});
+   try{localStorage.setItem(key(curMd)+'-told',JSON.stringify(told))}catch(e){}
+   draw();$('#aist').textContent='Listo: ahora Rumbo cuenta cada viñeta con sus palabras.';
+  }catch(e){$('#aist').textContent=e&&e.code==='rate_limited'?'Rumbo está ocupado, inténtalo en un momento.':'No se pudo generar.';if(e&&e.code==='not_granted')b.hidden=true}
+  finally{b.disabled=false}
+ });
+})();
+
+const HOT=window.claude?.hot;
+HOT?.snapshot?.(()=>({md:curMd}));
+const start=d=>{let md=d&&d.md;if(!md){try{md=localStorage.getItem('hist-md')}catch(e){}}load(md||sample('geo'))};
+HOT?.ready?HOT.ready(start):start(HOT?.data??{});
+}
+</script>
+</body>
+</html>
