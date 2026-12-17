@@ -561,7 +561,7 @@ function decorate(L){
  boxes.push([L.start.x-16,L.start.y-16,L.start.x+200,L.start.y+16],[L.end.x-20,L.end.y-40,L.end.x+110,L.end.y+20]);
  const pts=[];[...$('#segs').children].forEach(pa=>{const n=pa.getTotalLength();for(let l=0;l<=n;l+=18){const q=pa.getPointAtLength(l);pts.push([q.x,q.y])}});
  const free=(x,y,r,road)=>{if(x<r||y<r||x>W-r||y>H-r)return false;for(const b of boxes)if(x+r>b[0]&&x-r<b[2]&&y+r>b[1]&&y-r<b[3])return false;if(road)for(const q of pts)if(Math.hypot(q[0]-x,q[1]-y)<r+road)return false;return true};
- const place=(n,r,road,fn,tries=40)=>{let k=0;for(let t=0;t<n*tries&&k<n;t++){const x=R()*W,y=R()*H;if(free(x,y,r,road)){boxes.push([x-r,y-r,x+r,y+r]);fn(x,y);k++}}};
+ const place=(n,r,road,fn,tries=40,edge=0)=>{let k=0;for(let t=0;t<n*tries*(edge?4:1)&&k<n;t++){const x=edge?(R()<.5?r+R()*(edge-r):W-r-R()*(edge-r)):R()*W,y=R()*H;if(free(x,y,r,road)){boxes.push([x-r,y-r,x+r,y+r]);fn(x,y);k++}}};
  const area=W*H;
  if(TEMA==='espacio'){
   for(let i=0;i<3;i++){const x=R()*W,y=R()*H,rx=120+R()*160;out.push(`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${rx*.6}" fill="url(#neb${i%2+1})" transform="rotate(${R()*60-30} ${x} ${y})"/>`)}
@@ -573,10 +573,10 @@ function decorate(L){
   place(1,20,24,(x,y)=>out.push(`<g transform="translate(${x} ${y}) rotate(-35)"><path d="M0 0h-70" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/><circle r="2.4" fill="#fff"/></g>`));
  }
  if(TEMA==='parque'){
-  place(Math.min(3,L.bands.length+1),40,40,(x,y)=>{const rx=34+R()*16;out.push(`<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${rx*.5}" fill="#7cc4e8" stroke="#5aa8cf" stroke-width="3"/><ellipse cx="${-rx*.3}" cy="-3" rx="${rx*.25}" ry="3" fill="#ffffff" opacity=".6"/><path d="M${rx*.2} 0q5-8 10 0" stroke="#3d7a3a" stroke-width="2" fill="none"/></g>`)});
-  place(Math.min(80,area/7000|0),20,22,(x,y)=>{const s=.75+R()*.6,c=R()<.5?['#3f8f3a','#57a84d']:['#2f7a3f','#4a9a55'];out.push(`<g transform="translate(${x} ${y}) scale(${s.toFixed(2)})"><ellipse cx="3" cy="17" rx="15" ry="5" fill="#000" opacity=".12"/><rect x="-2.5" y="4" width="5" height="13" rx="2" fill="#8a5a2b"/><circle r="14" fill="${c[0]}"/><circle cx="-4" cy="-4" r="8" fill="${c[1]}"/></g>`)});
-  place(Math.min(26,area/22000|0),10,16,(x,y)=>{const col=['#ff7a9a','#ffd23f','#ffffff','#c58cff'][R()*4|0];out.push(`<g transform="translate(${x} ${y})">${[0,1,2].map(i=>`<circle cx="${(i-1)*6}" cy="${i%2*4}" r="2.6" fill="${col}"/><circle cx="${(i-1)*6}" cy="${i%2*4}" r="1" fill="#e08a00"/>`).join('')}</g>`)});
-  place(Math.min(4,L.bands.length+1),22,22,(x,y)=>out.push(`<g transform="translate(${x} ${y})"><rect x="-18" y="-6" width="36" height="6" rx="2" fill="#a86b35"/><rect x="-18" y="2" width="36" height="5" rx="2" fill="#a86b35"/><path d="M-14 7v8M14 7v8" stroke="#5b3a1c" stroke-width="3"/></g>`));
+  place(1,40,40,(x,y)=>{const rx=34+R()*16;out.push(`<g transform="translate(${x} ${y})"><ellipse rx="${rx}" ry="${rx*.5}" fill="#7cc4e8" stroke="#5aa8cf" stroke-width="3"/><ellipse cx="${-rx*.3}" cy="-3" rx="${rx*.25}" ry="3" fill="#ffffff" opacity=".6"/><path d="M${rx*.2} 0q5-8 10 0" stroke="#3d7a3a" stroke-width="2" fill="none"/></g>`)});
+  place(Math.min(14,Math.max(6,H/160|0)),20,22,(x,y)=>{const s=.75+R()*.6,c=R()<.5?['#3f8f3a','#57a84d']:['#2f7a3f','#4a9a55'];out.push(`<g transform="translate(${x} ${y}) scale(${s.toFixed(2)})"><ellipse cx="3" cy="17" rx="15" ry="5" fill="#000" opacity=".12"/><rect x="-2.5" y="4" width="5" height="13" rx="2" fill="#8a5a2b"/><circle r="14" fill="${c[0]}"/><circle cx="-4" cy="-4" r="8" fill="${c[1]}"/></g>`)},40,L.narrow?40:70);
+  place(Math.min(8,area/60000|0),10,16,(x,y)=>{const col=['#ff7a9a','#ffd23f','#ffffff','#c58cff'][R()*4|0];out.push(`<g transform="translate(${x} ${y})">${[0,1,2].map(i=>`<circle cx="${(i-1)*6}" cy="${i%2*4}" r="2.6" fill="${col}"/><circle cx="${(i-1)*6}" cy="${i%2*4}" r="1" fill="#e08a00"/>`).join('')}</g>`)},40,L.narrow?40:90);
+  place(2,22,22,(x,y)=>out.push(`<g transform="translate(${x} ${y})"><rect x="-18" y="-6" width="36" height="6" rx="2" fill="#a86b35"/><rect x="-18" y="2" width="36" height="5" rx="2" fill="#a86b35"/><path d="M-14 7v8M14 7v8" stroke="#5b3a1c" stroke-width="3"/></g>`));
  }
  if(TEMA==='metro'){
   const y0=H*(.25+R()*.5),a=R()*80+40;
