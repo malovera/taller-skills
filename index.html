@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Taller de skills</title>
-<meta name="claude:search" content="Editor visual y lúdico de skills (archivos SKILL.md) para cualquier persona, no solo programadores. La skill se dibuja como un recorrido con escenarios intercambiables (cuaderno, relieve, metro, espacio, parque): cada sección es una zona, cada paso una parada en un sendero y cada decisión un cruce con desvío; un marcador recorre la ruta como lo haría Claude. Se arrastran paradas, se plantan nuevas con el botón más, se le pueden pedir cambios a Claude por voz o por escrito, y el texto del SKILL.md se escribe solo en una franja traductora y un cajón lateral.">
+<title>SkillMap</title>
+<meta name="claude:search" content="SkillMap: editor visual y lúdico de skills (archivos SKILL.md) para cualquier persona, no solo programadores. La skill se dibuja como un recorrido con escenarios intercambiables (cuaderno, relieve, metro, espacio, parque): cada sección es una zona, cada paso una parada en un sendero y cada decisión un cruce con desvío; un marcador recorre la ruta como lo haría Claude. Se arrastran paradas, se plantan nuevas con el botón más, se le pueden pedir cambios a Claude por voz o por escrito, y el texto del SKILL.md se escribe solo en una franja traductora y un cajón lateral.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -296,8 +296,7 @@ input[type=file]{display:none}
 <header class="pad">
  <div class="in">
   <div>
-   <p class="brand">AscendIA</p>
-   <h1>Taller de skills</h1>
+   <h1>SkillMap</h1>
    <p>Una skill es una receta en texto que Claude sigue paso a paso. Aquí la ves como un recorrido: cada sección es una zona, cada paso una parada y cada decisión un cruce. Elige el escenario que más te guste.</p>
   </div>
   <div class="tools">
@@ -984,7 +983,7 @@ function walk(){
   else if(!p.id){say.innerHTML='<small>Inicio</small>Llega un pedido que encaja con la descripción. ¡En marcha!'}
   else{const n=find(p.id);say.innerHTML=sayFor(n);STOPS.querySelector(`[data-id="${p.id}"]`)?.classList.add('hot')}
   say.hidden=false;say.style.left=Math.max(150,Math.min(LAY.W-150,p.x))+'px';say.style.top=(p.y-(find(p.id)?.type==='dec'?96:14))+'px';
-  const r=say.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-80)say.scrollIntoView({block:'center',behavior:RM.matches?'auto':'smooth'});
+  const mr=MAP.getBoundingClientRect(),vy=mr.top+p.y;if(vy<170||vy>innerHeight-200)scrollTo({top:scrollY+vy-innerHeight*.5,behavior:RM.matches?'auto':'smooth'});
  };
  const put=L=>{const pt=route.getPointAtLength(L);hiker.setAttribute('transform',`translate(${pt.x} ${pt.y})`)};
  show(0);put(0);
