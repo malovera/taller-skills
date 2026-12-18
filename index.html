@@ -994,7 +994,6 @@ function walk(){
  const lens=segs.map(p=>p.getTotalLength()),route=$('#route');
  const W={stop:false};walking=W;MAP.classList.add('walking');$('#walk span').textContent='Detener recorrido';
  hiker.setAttribute('visibility','visible');
- MAP.scrollIntoView({block:'start',behavior:RM.matches?'auto':'smooth'});
  let i=0,acc=0;const sp=RM.matches?1e6:.42;
  const show=(k)=>{
   const p=LAY.P[k];STOPS.querySelectorAll('.hot').forEach(e=>e.classList.remove('hot'));
@@ -1002,7 +1001,7 @@ function walk(){
   else if(!p.id){say.innerHTML='<small>Inicio</small>Llega un pedido que encaja con la descripción. ¡En marcha!'}
   else{const n=find(p.id);say.innerHTML=sayFor(n);STOPS.querySelector(`[data-id="${p.id}"]`)?.classList.add('hot')}
   say.hidden=false;say.style.left=Math.max(150,Math.min(LAY.W-150,p.x))+'px';say.style.top=(p.y-(find(p.id)?.type==='dec'?96:14))+'px';
-  const mr=MAP.getBoundingClientRect(),vy=mr.top+p.y;if(vy<170||vy>innerHeight-200)scrollTo({top:scrollY+vy-innerHeight*.5,behavior:RM.matches?'auto':'smooth'});
+  const mr=MAP.getBoundingClientRect(),vy=mr.top+p.y,off=find(p.id)?.type==='dec'?96:14,bt=vy-off-say.offsetHeight-30;if(bt<70||vy>innerHeight-200)scrollTo({top:scrollY+vy-innerHeight*.5,behavior:RM.matches?'auto':'smooth'});
  };
  const put=L=>{const pt=route.getPointAtLength(L);hiker.setAttribute('transform',`translate(${pt.x} ${pt.y})`)};
  show(0);put(0);
