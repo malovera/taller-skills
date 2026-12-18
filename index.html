@@ -302,8 +302,9 @@ input[type=file]{display:none}
   <div class="tools">
    <span class="sel"><select id="ej" class="btn" aria-label="Cargar un ejemplo">
     <option value="sg">Ejemplo: resumen de reuniones</option>
-    <option value="s1">Ejemplo: mapa de calor desde un CSV</option>
-    <option value="s2">Ejemplo: publicar una capa en GeoServer</option>
+    <option value="s3">Ejemplo: responder correos de clientes</option>
+    <option value="s4">Ejemplo: informe mensual del área</option>
+    <option value="s1">Ejemplo: mapa de calor desde un Excel</option>
     <option value="s0">Empezar en blanco</option>
    </select></span>
    <button class="btn" id="open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M12 16V4M7 9l5-5 5 5"/></svg>Abrir archivo</button>
@@ -405,50 +406,68 @@ description: Resume notas o transcripciones de reuniones en acuerdos, tareas y r
 
 Mantén un tono neutro y no agregues opiniones.
 </script>
-<script type="text/plain" id="s1">---
-name: mapa-de-calor-desde-csv
-description: Convierte un CSV con coordenadas en un mapa de calor interactivo con Leaflet. Úsala cuando el usuario comparta una tabla de puntos (incidencias, ventas, muestras de campo) y pida verlos en un mapa web.
+<script type="text/plain" id="s3">---
+name: responder-correos-de-clientes
+description: Redacta respuestas claras y amables a correos de clientes con consultas, reclamos o pedidos. Úsala cuando el usuario pegue el correo de un cliente y pida ayuda para contestarlo.
 ---
 
-# Mapa de calor desde un CSV
+# Responder correos de clientes
 
-## Revisar los datos
-1. Abre el CSV y lista sus columnas.
-2. Si no hay columnas de latitud y longitud, entonces pregunta si los datos traen direcciones para geocodificar.
-3. Si el sistema de coordenadas no es WGS84 (EPSG:4326), entonces reproyecta los puntos antes de seguir.
-4. Descarta las filas sin coordenadas y avisa cuántas fueron.
+1. Lee el correo completo e identifica qué pide el cliente.
+2. Si el cliente está molesto, entonces empieza reconociendo el problema antes de dar explicaciones.
+3. Si falta un dato para responder (número de pedido, fecha o monto), entonces pregúntale al usuario en lugar de inventarlo.
+4. Responde en tres párrafos cortos como máximo: saludo, respuesta y siguiente paso.
+5. Cierra con el nombre y el cargo del usuario.
 
-## Construir el mapa
-1. Crea una página HTML con Leaflet y un mapa base de OpenStreetMap.
-2. Agrega la capa de calor con los puntos limpios.
-3. Si hay una columna de valor o intensidad, entonces úsala como peso del calor.
-4. Centra el mapa en la extensión de los datos.
+No prometas plazos ni descuentos que el usuario no haya confirmado.
+</script>
+<script type="text/plain" id="s4">---
+name: informe-mensual-del-area
+description: Prepara el informe mensual de un área a partir de hojas de cálculo, notas y pendientes del equipo. Úsala cuando el usuario pida el informe del mes, el reporte para gerencia o el cierre mensual de su área.
+---
+
+# Informe mensual del área
+
+## Reunir la información
+1. Pide los archivos del mes: hoja de indicadores, lista de proyectos y notas del equipo.
+2. Si falta la hoja de indicadores, entonces pregunta si se usan los números del mes anterior como referencia o se deja la sección pendiente.
+3. Confirma a quién va dirigido el informe: jefatura, gerencia o todo el equipo.
+
+## Revisar los números
+1. Compara cada indicador con la meta del mes y con el mes anterior.
+2. Si un indicador baja más de 10 %, entonces márcalo como alerta y pide al usuario una explicación breve.
+3. Si dos archivos muestran cifras distintas para el mismo dato, entonces no elijas una: señala la diferencia y pregunta cuál vale.
+4. Redondea los montos y los porcentajes sin decimales.
+
+## Redactar el informe
+1. Abre con un resumen de cinco líneas: lo logrado, lo que preocupa y lo que viene.
+2. Arma la tabla de indicadores con estas columnas.
+3. Lista los proyectos con su avance y la fecha estimada de cierre.
+4. Si el informe va a gerencia, entonces deja fuera el detalle técnico y quédate con decisiones y riesgos.
+5. Termina con los pendientes del próximo mes, cada uno con su responsable.
+
+| Indicador | Meta | Resultado | Mes anterior | Estado |
+|---|---|---|---|---|
+| Ventas | 100 000 | 92 000 | 95 000 | Alerta |
 
 ## Entregar
-1. Entrega el archivo HTML listo para abrir en el navegador.
-2. Explica en tres líneas qué zonas concentran más puntos.
+1. Muestra el informe completo para que el usuario lo revise.
+2. Si el usuario lo aprueba, entonces prepara un correo corto para enviarlo con el informe adjunto.
 
-Cita siempre la fuente de los datos y del mapa base en una esquina del mapa.
+Escribe en tono profesional y directo, sin adjetivos de relleno.
 </script>
-<script type="text/plain" id="s2">---
-name: publicar-capa-geoserver
-description: Guía para publicar un shapefile o GeoPackage como servicio WMS en GeoServer. Úsala cuando el usuario quiera publicar una capa para un geoportal o visor web.
+<script type="text/plain" id="s1">---
+name: mapa-de-calor-desde-excel
+description: Convierte un Excel o CSV con coordenadas en un mapa de calor web. Úsala cuando el usuario comparta una tabla de puntos (ventas, clientes, incidencias) y pida verlos en un mapa.
 ---
 
-# Publicar una capa en GeoServer
+# Mapa de calor desde un Excel
 
-1. Pregunta el nombre del espacio de trabajo y del almacén de datos.
-2. Verifica que la capa tenga un sistema de referencia definido.
-3. Si la capa no tiene sistema de referencia, entonces pide el EPSG correcto antes de publicar.
-4. Crea el almacén y publica la capa con su extensión calculada.
-5. Asigna un estilo SLD simple con el color que pida el usuario.
-6. Si la capa tiene más de 50 000 entidades, entonces recomienda activar el caché de teselas.
-7. Comparte la URL del servicio WMS para usarla en el visor.
-
-## Plantilla de URL del servicio
-```text
-https://mi-servidor/geoserver/ESPACIO/wms?service=WMS&request=GetCapabilities
-```
+1. Abre la tabla y busca las columnas de latitud y longitud.
+2. Si no hay coordenadas, entonces pregunta si la tabla trae direcciones para ubicarlas.
+3. Descarta las filas sin ubicación y avisa cuántas fueron.
+4. Crea una página web con Leaflet y la capa de calor de los puntos.
+5. Entrega el mapa y explica en dos líneas qué zonas concentran más puntos.
 </script>
 <script type="text/plain" id="s0">---
 name: mi-skill
